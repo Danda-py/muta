@@ -68,7 +68,11 @@ describe("trascrizione locale", () => {
     expect(setup?.model).toMatch(/ggml-base\.bin$/);
   });
 
-  it("produce un .txt e un .srt accanto all'originale", async () => {
+  // Lo stub è uno script `sh`: su Windows non si esegue, e il binario vero
+  // di whisper.cpp lì ha un altro nome. Le altre prove restano portabili.
+  const stubOnly = process.platform === "win32" ? it.skip : it;
+
+  stubOnly("produce un .txt e un .srt accanto all'originale", async () => {
     const audio = path.join(dir, "intervista.mp3");
     await fs.writeFile(audio, "non è audio vero", "utf8");
 
@@ -91,7 +95,7 @@ describe("trascrizione locale", () => {
     await expect(runTranscribe([path.join(dir, "x.mp3")])).rejects.toThrow(/whisper\.cpp/);
   });
 
-  it("un file che whisper rifiuta finisce tra gli saltati", async () => {
+  stubOnly("un file che whisper rifiuta finisce tra i saltati", async () => {
     const broken = path.join(dir, "rotto.wav");
     await fs.mkdir(broken);
     const outcome = await runTranscribe([broken], dir);

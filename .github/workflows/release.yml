@@ -1,0 +1,103 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# La release la crea questo workflow con il token del repository: nessun
+# segreto in più da configurare per pubblicare i tre pacchetti.
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Una matrice invece di un solo runner: sharp è un binario nativo, quindi
+    # il pacchetto va costruito sul sistema operativo che deve usarlo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+          - os: windows-latest
+            platform: win
+          - os: ubuntu-latest
+            platform: linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Build, sign, notarize
+        run: npx electron-builder --${{ matrix.platform }} --config electron-builder.config.cjs --publish never
+        env:
+          # macOS: Developer ID Application. La notarizzazione parte solo se
+          # ci sono anche le credenziali Apple.
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Windows: certificato di firma del codice.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+      - name: Firma GPG dell'AppImage (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "nessuna chiave GPG nei secret: AppImage lasciata non firmata"
+            exit 0
+          fi
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          for file in release/*.AppImage; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
+              --detach-sign --armor "$file"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muta-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.AppImage.asc
+            release/*.tar.gz
+            release/*.blockmap
+            release/*.yml
+
+  # Un solo posto dove finiscono i tre pacchetti: la pagina Releases. Le
+  # versioni con "-beta" nel tag nascono già marcate come pre-release.
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: MUTA ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-beta') }}
+          generate_release_notes: true
+          files: artifacts/*

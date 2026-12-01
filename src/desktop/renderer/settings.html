@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'" />
+    <title>Impostazioni MUTA</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Impostazioni</h1>
+      <p class="lede">Poche cose, quelle che servono davvero.</p>
+    </header>
+
+    <main>
+      <section>
+        <h2>Scorciatoia</h2>
+        <label class="sr" for="shortcut">Combinazione per mostrare la ruota</label>
+        <input id="shortcut" type="text" spellcheck="false" autocomplete="off" />
+        <p class="hint" id="shortcut-hint">Per esempio <code>CommandOrControl+Shift+M</code>.</p>
+      </section>
+
+      <section>
+        <h2>Ruota</h2>
+        <label class="check">
+          <input id="always" type="checkbox" />
+          <span>Resta sempre visibile</span>
+        </label>
+
+        <fieldset>
+          <legend>Dove compare</legend>
+          <label class="check"><input type="radio" name="position" value="corner" /><span>Angolo in basso a destra</span></label>
+          <label class="check"><input type="radio" name="position" value="center" /><span>Centro dello schermo</span></label>
+          <label class="check"><input type="radio" name="position" value="current" disabled /><span>Dove si trova adesso</span></label>
+        </fieldset>
+      </section>
+
+      <section>
+        <h2>Rilascio al centro</h2>
+        <label class="sr" for="intent">Intento usato quando lasci i file al centro</label>
+        <select id="intent"></select>
+        <p class="hint">Se lasci i file nell'hub senza toccare un settore, MUTA usa questo intento.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p id="status" role="status" aria-live="polite"></p>
+      <button id="close" type="button">Chiudi</button>
+    </footer>
+
+    <script type="module" src="settings.js"></script>
+  </body>
+</html>

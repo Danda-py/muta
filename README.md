@@ -1,0 +1,146 @@
+# MUTA
+
+<img src="docs/hero.png" alt="MUTA: a radial menu with a file waiting to be converted" width="100%">
+
+**Drop a file. Say what it's for. Get it ready.**
+
+MUTA is a local file converter with a radial menu instead of a settings dialog. Drag a file onto the wheel, pick a family — Images, Documents, PDF, Data, Sheets, Archives, Audio & video — then an action, then the exact format. Or stop at the family and let an *intent* (“for the web”, “for print”, “archive”) decide format, quality and what metadata to strip.
+
+Everything runs on your machine: no account, no uploads, and no network request at startup.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-6b7bd6.svg)
+![Status](https://img.shields.io/badge/status-beta-f0b45a.svg)
+
+[Italiano](README.it.md) · [Releases](../../releases/latest) · [How it compares](#why-another-converter)
+
+## Download (beta)
+
+| OS | Package |
+|---|---|
+| macOS (Intel & Apple Silicon) | `.dmg` / `.zip` |
+| Windows 10/11 (x64) | `.exe` installer or portable |
+| Linux (x64) | `.AppImage` / `.tar.gz` |
+
+Grab them from the [latest release](../../releases/latest). The betas are **not code-signed** yet: on macOS right-click the app → **Open** the first time; on Windows choose **More info → Run anyway** if SmartScreen complains. On Linux make the AppImage executable (`chmod +x MUTA-*.AppImage`).
+
+## The wheel
+
+<img src="docs/wheel.png" alt="The MUTA wheel with the families around the hub" width="360" align="right">
+
+There is no main window. **The wheel is the window**: a frameless, always-on-top, transparent ring that you drop files onto.
+
+- **Three concentric rings, like gears.** Family → action → exact choice. Each step adds a ring around the previous one instead of replacing it, so the sector you were aiming at stays where it was: `Images → Resize → 800 px`, or `Documents → Convert → DOCX`.
+- **It appears when you start dragging a file.** No shortcut needed: pick a file up in Finder/Explorer and the wheel opens in place. It deliberately does *not* open under the cursor, so it can't steal the drop from the app you were dragging into; when the drag ends without a drop, it closes itself again.
+- **⌘⇧M / Ctrl+Shift+M** opens it under the cursor — the move for “drag, press, drop”. Press it again to move it, or close it when it's already under the pointer.
+- **Files wait in the hub.** Drop onto a sector to convert; drop in the middle to use your default intent. Multiple files, cancel one or all.
+- **`Space` previews** the waiting file inside the wheel (image, first PDF page, first lines of a text) without writing anything to disk.
+- **Keyboard**: arrows / `Tab` move, `Enter` or `↓` goes deeper, `↑` and `Esc` go back, `1`…`9` jump to a sector.
+- **Output lands next to the original**, never on top of it: `photo.webp`, `photo (1).webp`. The original is never modified.
+- **Only real formats appear.** If FFmpeg or Ghostscript isn't installed, the sector is disabled and says so instead of pretending.
+
+Runs in the menu bar / system tray, remembers where you left it, and can stay on screen permanently if you prefer.
+
+## Why another converter?
+
+| | Typical converters | MUTA |
+|---|---|---|
+| What you choose | a format | an **intent** (“for the web”, “archive-grade”) |
+| Engines | one, or “install four other programs” | bundled JS engines, plus optional system FFmpeg/Ghostscript |
+| Metadata | always kept | **EXIF/GPS stripped by default**, opt-in to keep |
+| Automation | GUI only | **CLI + watch folders + GUI** from the same core |
+| Privacy | “we don't upload” | no account, no telemetry, no request at startup |
+| Desktop integration | a window you switch to | an overlay wheel you drag onto |
+
+## What it converts
+
+| Family | Engine | Formats |
+|---|---|---|
+| Images | sharp (libvips) + own BMP/ICO encoders | PNG, JPEG, WebP, AVIF, TIFF, GIF, BMP, ICO |
+| Documents | pdfkit · docx · mammoth · unpdf | PDF, DOCX, MD, TXT |
+| Data | own parsers + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
+| Spreadsheets | own ZIP reader and XML parser + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |
+| PDF operations | pdf-lib · unpdf · PDF.js + native canvas · Ghostscript (optional) | compress, extract text, PDF/A-2b, merge, pages → PNG |
+| Archives | own ZIP and TAR writers (zlib, CRC32, ustar) | create/extract ZIP, TAR, TGZ, CBZ; gzip |
+| Audio & video | system FFmpeg, if installed | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV |
+| OCR | Vision on macOS (no binary) · Tesseract elsewhere | images and scanned PDFs → `.txt` |
+
+No LibreOffice, no Pandoc, no headless browser: `npm install` and it works the same on all three systems. Quick tools (resize, crop, rotate, blur, merge PDF) live in the wheel's back face and in the CLI.
+
+## CLI
+
+The same core, without the wheel:
+
+```bash
+muta formats
+muta plan photo.png --intent web          # what will happen, before it happens
+muta convert photo.png --to webp
+muta convert ~/Scansioni/*.png --intent archive --out ~/Archivio --policy suffix
+muta convert verbale.md --to docx
+muta pdf compress contratto.pdf
+muta pdf pages scansione.pdf              # one PNG per page
+muta ocr scansione.pdf
+muta archive zip foto.png nota.md
+muta sheets vendite.xlsx --to csv
+muta watch ~/Scansioni --intent archive --out ~/Archivio
+muta watch ~/Cassetti --recursive --rule "stampa=print" --rule "**/fatture=ufficio"
+```
+
+Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are plain JSON and can be exported, versioned and shared.
+
+## Privacy
+
+- No account, no telemetry, no network call at startup.
+- Files never leave the machine.
+- Output is written to a temporary file and renamed into place, so you never get half a file.
+- The input is only ever read.
+- EXIF/GPS are removed by default; you can keep metadata per recipe.
+
+## Build from source
+
+```bash
+git clone https://github.com/<you>/muta.git
+cd muta
+npm install
+npm run desktop        # menu bar icon, then ⌘⇧M / Ctrl+Shift+M
+npm run cli -- formats # or use the CLI
+npm test               # typecheck + unit/integration tests
+```
+
+Package installers **on the OS that will run them** (sharp ships a native binary per platform):
+
+```bash
+npm run dist:mac     # dmg + zip
+npm run dist:win     # NSIS + portable
+npm run dist:linux   # AppImage + tar.gz
+```
+
+`.github/workflows/release.yml` builds all three on a runner matrix for every `v*` tag and attaches them to the release.
+
+## How it's built
+
+```
+src/core/      formats · planner · recipes · convert · watch · engines
+src/cli.ts     the command line
+src/desktop/   main (wheel + tray + shortcuts + IPC) · dragwatch · queue
+  renderer/    ring.html · ring.css · ring.ts — the whole UI
+test/          planner, conversions end-to-end, archives, PDF, sheets, OCR, queue
+```
+
+Three rules the code keeps:
+
+1. **The input is never touched.**
+2. **No half-written files**: temp file + atomic rename.
+3. **No empty promises**: a format appears only if an available engine can actually produce it.
+
+## Status
+
+Beta. Verified on macOS (including the automatic wheel on drag); the Windows and Linux drag hooks are implemented but not yet verified on real machines. Wayland can't tell an app that another app started a drag, so there the shortcut gesture remains. Details and the FLIP feature-by-feature comparison are in [`docs/PARITA-FLIP.md`](docs/PARITA-FLIP.md) (Italian).
+
+## Contributing
+
+Issues and pull requests are welcome. Run `npm run typecheck` and `npm test` before opening a PR; new formats need a test with a real file. Code comments and internal docs are in Italian.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

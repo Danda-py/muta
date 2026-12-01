@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    />
+    <title>MUTA</title>
+    <link rel="stylesheet" href="./ring.css" />
+  </head>
+  <body data-state="idle" data-depth="0">
+    <div id="grip" title="Sposta la ruota"><i></i></div>
+
+    <div id="stage">
+      <svg viewBox="0 0 380 380" aria-hidden="true">
+        <circle class="halo" cx="190" cy="190" r="186" />
+        <circle class="rim" cx="190" cy="190" r="98" />
+        <circle class="rim" cx="190" cy="190" r="136" />
+        <circle class="rim" cx="190" cy="190" r="174" />
+        <g class="band" data-band="0" transform="translate(190 190)"></g>
+        <g class="band" data-band="1" transform="translate(190 190)"></g>
+        <g class="band" data-band="2" transform="translate(190 190)"></g>
+        <circle id="arc" cx="190" cy="190" r="181" />
+      </svg>
+
+      <div id="labels"></div>
+
+      <div id="hub">
+        <span id="hub-face" aria-hidden="true"><i></i><i></i></span>
+        <b id="hub-title">MUTA</b>
+        <span id="hub-sub">trascina qui</span>
+      </div>
+    </div>
+
+    <section id="peek" hidden aria-label="Anteprima del file">
+      <header>
+        <b id="peek-name">anteprima</b>
+        <span id="peek-detail"></span>
+      </header>
+      <div id="peek-body"></div>
+      <footer>
+        <span id="peek-count"></span>
+        <span><kbd>Spazio</kbd> chiude</span>
+      </footer>
+    </section>
+
+    <script type="module" src="./ring.js"></script>
+  </body>
+</html>

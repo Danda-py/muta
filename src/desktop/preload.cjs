@@ -1,0 +1,41 @@
+// Preload in CommonJS: è l'unico file non compilato, ed è deliberatamente
+// piccolo. Espone un'API stretta (nessun accesso a Node o al filesystem) e
+// inoltra gli aggiornamenti della coda al renderer, che è la ruota e nient'altro.
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
+
+const listeners = new Set();
+const endListeners = new Set();
+
+ipcRenderer.on("muta:item", (_event, item) => {
+  for (const listener of listeners) listener(item);
+});
+
+ipcRenderer.on("muta:run-end", () => {
+  for (const listener of endListeners) listener();
+});
+
+contextBridge.exposeInMainWorld("muta", {
+  bootstrap: () => ipcRenderer.invoke("muta:bootstrap"),
+  startup: () => ipcRenderer.invoke("muta:startup"),
+  start: (payload) => ipcRenderer.invoke("muta:start", payload),
+  tool: (payload) => ipcRenderer.invoke("muta:tool", payload),
+  sheets: (payload) => ipcRenderer.invoke("muta:sheets", payload),
+  pdf: (payload) => ipcRenderer.invoke("muta:pdf", payload),
+  archive: (payload) => ipcRenderer.invoke("muta:archive", payload),
+  preview: (payload) => ipcRenderer.invoke("muta:preview", payload),
+  ocr: (payload) => ipcRenderer.invoke("muta:ocr", payload),
+  getSettings: () => ipcRenderer.invoke("muta:settings:get"),
+  setSettings: (payload) => ipcRenderer.invoke("muta:settings:set", payload),
+  // Electron 32+ non espone più File.path: il percorso si chiede qui.
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  // Il file è caduto dentro la ruota: non è un trascinamento da richiudere.
+  dropped: () => ipcRenderer.send("muta:drop"),
+  onItem: (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  onRunEnd: (listener) => {
+    endListeners.add(listener);
+    return () => endListeners.delete(listener);
+  },
+});

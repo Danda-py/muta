@@ -21,6 +21,12 @@ import { findBinary } from "../core/engines/binary.js";
 import { ARCHIVE_OP_LABELS, runArchiveOp, type ArchiveOp } from "../core/archives.js";
 import { PDF_OP_LABELS, pdfOpAvailable, runPdfOp, type PdfOp } from "../core/pdf.js";
 import { AI_HINT, AI_LABEL, localModel, runAiOp } from "../core/ai.js";
+import {
+  TRANSCRIBE_HINT,
+  TRANSCRIBE_LABEL,
+  runTranscribe,
+  whisperSetup,
+} from "../core/transcribe.js";
 import { OCR_LABEL, ocrEngine, runOcr } from "../core/ocr.js";
 import { previewFile } from "../core/preview.js";
 import { exportSheet, type SheetTarget } from "../core/sheets.js";
@@ -204,6 +210,9 @@ async function ringFamilies(): Promise<
   // Un modello locale è opzionale come FFmpeg: se non c'è, la voce resta
   // visibile e dice cosa avviare, invece di sparire senza spiegazione.
   const model = await localModel();
+  // Whisper è opzionale allo stesso modo: binario + modello, altrimenti la
+  // voce spiega cosa manca invece di sparire.
+  const whisper = await whisperSetup();
 
   return [
     {
@@ -330,6 +339,12 @@ async function ringFamilies(): Promise<
             label: id.toUpperCase(),
           })),
         },
+        {
+          id: "transcribe",
+          label: TRANSCRIBE_LABEL,
+          available: Boolean(whisper),
+          note: whisper ? TRANSCRIBE_HINT : "serve whisper.cpp (whisper-cli + modello)",
+        },
       ],
     },
   ];
@@ -432,6 +447,21 @@ function registerIpc(): void {
         outputs.length === 1 ? path.basename(outputs[0]) : `${outputs.length} file`,
       );
       return reply({ outputs });
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+  ipcMain.handle("muta:transcribe", async (_event, payload: { items: string[]; outDir?: string }) => {
+    try {
+      const outcome = await runTranscribe(payload.items, payload.outDir);
+      notify(
+        TRANSCRIBE_LABEL,
+        outcome.outputs.length > 0
+          ? outcome.outputs.map((file) => path.basename(file)).join(", ")
+          : (outcome.note ?? "niente da fare"),
+      );
+      return reply(outcome);
     } catch (error) {
       return failure(error);
     }
@@ -746,6 +776,57 @@ function ringPositionAtCursor(): { x: number; y: number } {
   };
 }
 
+/**
+ * Ogni quanto il processo principale racconta al renderer dov'è il cursore.
+ *
+ * Durante un trascinamento di sistema il renderer non riceve `dragover`
+ * abbastanza spesso (e su alcune configurazioni non lo riceve affatto), quindi
+ * le corone non potrebbero aprirsi da sole. Il cursore invece si può leggere
+ * sempre, e il processo principale sa dove sta la ruota: il renderer riceve una
+ * posizione relativa alla finestra e fa quello che farebbe col mouse.
+ */
+const CURSOR_TICK_MS = 60;
+let cursorFeed: NodeJS.Timeout | null = null;
+
+function sendToRing(channel: string, payload: unknown): void {
+  if (ring && !ring.isDestroyed()) ring.webContents.send(channel, payload);
+}
+
+function startCursorFeed(): void {
+  if (cursorFeed) return;
+  cursorFeed = setInterval(() => {
+    if (!ring || ring.isDestroyed()) return;
+    const bounds = ring.getBounds();
+    const cursor = screen.getCursorScreenPoint();
+    const inside = cursorInsideBounds(cursor, bounds);
+    ring.webContents.send("muta:cursor", {
+      x: cursor.x - bounds.x,
+      y: cursor.y - bounds.y,
+      inside,
+    });
+  }, CURSOR_TICK_MS);
+}
+
+function stopCursorFeed(): void {
+  if (cursorFeed) {
+    clearInterval(cursorFeed);
+    cursorFeed = null;
+  }
+  sendToRing("muta:drag", false);
+}
+
+function cursorInsideBounds(
+  cursor: { x: number; y: number },
+  bounds: { x: number; y: number; width: number; height: number },
+): boolean {
+  return (
+    cursor.x >= bounds.x &&
+    cursor.x <= bounds.x + bounds.width &&
+    cursor.y >= bounds.y &&
+    cursor.y <= bounds.y + bounds.height
+  );
+}
+
 /** Durata di una dissolvenza: abbastanza per non lampeggiare, non per aspettare. */
 const FADE_MS = 140;
 let fadeTimer: NodeJS.Timeout | null = null;
@@ -881,12 +962,17 @@ function startDragWatch(): void {
       }
       // Una ruota che si sta chiudendo non conta come aperta: il nuovo
       // trascinamento la riprende invece di restare senza ruota.
+      // Il feed del cursore comanda le corone: parte con il trascinamento,
+      // anche quando la ruota era già visibile.
+      startCursorFeed();
+      sendToRing("muta:drag", true);
       if (running || (ringVisible() && !ringClosing) || stored.always === true) return;
       dragOpenedAt = Date.now();
       showRing();
     },
     onEnd() {
       if (debug) console.log("MUTA: trascinamento finito");
+      stopCursorFeed();
       const startedAt = dragOpenedAt;
       if (startedAt === 0) return;
       dragOpenedAt = 0;
@@ -905,6 +991,7 @@ function startDragWatch(): void {
 function stopDragWatch(): void {
   dragWatcher?.stop();
   dragWatcher = null;
+  stopCursorFeed();
   if (dragHideTimer) clearTimeout(dragHideTimer);
   dragHideTimer = null;
 }

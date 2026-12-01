@@ -18,6 +18,7 @@ import {
 import { exportSheet, type SheetTarget } from "./core/sheets.js";
 import { ARCHIVE_OP_LABELS, runArchiveOp, type ArchiveOp } from "./core/archives.js";
 import { AI_LABEL, runAiOp } from "./core/ai.js";
+import { TRANSCRIBE_LABEL, runTranscribe } from "./core/transcribe.js";
 import { runOcr } from "./core/ocr.js";
 import { runPdfOp, type PdfOp } from "./core/pdf.js";
 import { runTool, type ToolId } from "./core/tools.js";
@@ -54,6 +55,7 @@ archivi:
 testo:
   muta ocr <immagini o PDF...>               estrae il testo (Vision su macOS, Tesseract altrove)
   muta ai <documenti...>                     riassume con un modello locale (Ollama)
+  muta transcribe <audio o video...>         trascrive con whisper.cpp → .txt e .srt
 
 PDF:
   muta pdf compress <file...>                 riscrive la struttura, se conviene
@@ -402,6 +404,22 @@ async function main(): Promise<number> {
     );
     if (args.flags.has("json")) process.stdout.write(`${JSON.stringify(outcome, null, 2)}\n`);
     else {
+      for (const output of outcome.outputs) process.stdout.write(`✓ ${output}\n`);
+      if (outcome.note) process.stdout.write(`- ${outcome.note}\n`);
+      for (const skipped of outcome.skipped) process.stdout.write(`- saltato ${path.basename(skipped)}\n`);
+    }
+    return 0;
+  }
+
+  if (args.command === "transcribe") {
+    if (args.files.length === 0) throw new Error("servono audio o video: muta transcribe <file...>");
+    const outcome = await runTranscribe(
+      args.files.map((file) => path.resolve(file)),
+      text(args.flags.get("out")),
+    );
+    if (args.flags.has("json")) process.stdout.write(`${JSON.stringify(outcome, null, 2)}\n`);
+    else {
+      process.stdout.write(`${TRANSCRIBE_LABEL}\n`);
       for (const output of outcome.outputs) process.stdout.write(`✓ ${output}\n`);
       if (outcome.note) process.stdout.write(`- ${outcome.note}\n`);
       for (const skipped of outcome.skipped) process.stdout.write(`- saltato ${path.basename(skipped)}\n`);

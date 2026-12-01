@@ -5,6 +5,8 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 const listeners = new Set();
 const endListeners = new Set();
+const dragListeners = new Set();
+const cursorListeners = new Set();
 
 ipcRenderer.on("muta:item", (_event, item) => {
   for (const listener of listeners) listener(item);
@@ -14,6 +16,13 @@ ipcRenderer.on("muta:run-end", () => {
   for (const listener of endListeners) listener();
 });
 
+ipcRenderer.on("muta:drag", (_event, active) => {
+  for (const listener of dragListeners) listener(Boolean(active));
+});
+
+ipcRenderer.on("muta:cursor", (_event, point) => {
+  for (const listener of cursorListeners) listener(point);
+});
 contextBridge.exposeInMainWorld("muta", {
   bootstrap: () => ipcRenderer.invoke("muta:bootstrap"),
   startup: () => ipcRenderer.invoke("muta:startup"),
@@ -25,6 +34,7 @@ contextBridge.exposeInMainWorld("muta", {
   preview: (payload) => ipcRenderer.invoke("muta:preview", payload),
   ocr: (payload) => ipcRenderer.invoke("muta:ocr", payload),
   ai: (payload) => ipcRenderer.invoke("muta:ai", payload),
+  transcribe: (payload) => ipcRenderer.invoke("muta:transcribe", payload),
   getSettings: () => ipcRenderer.invoke("muta:settings:get"),
   setSettings: (payload) => ipcRenderer.invoke("muta:settings:set", payload),
   // Electron 32+ non espone più File.path: il percorso si chiede qui.
@@ -38,5 +48,16 @@ contextBridge.exposeInMainWorld("muta", {
   onRunEnd: (listener) => {
     endListeners.add(listener);
     return () => endListeners.delete(listener);
+  },
+  // Il processo principale segue il cursore durante un trascinamento di
+  // sistema: gli eventi ``dragover`` non arrivano abbastanza spesso perché una
+  // corona possa aprirsi da sola mentre il file è ancora in mano.
+  onDrag: (listener) => {
+    dragListeners.add(listener);
+    return () => dragListeners.delete(listener);
+  },
+  onCursor: (listener) => {
+    cursorListeners.add(listener);
+    return () => cursorListeners.delete(listener);
   },
 });

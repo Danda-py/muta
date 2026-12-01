@@ -110,6 +110,9 @@ interface MutaApi {
   archive(payload: { op: string; items: string[] }): Promise<Reply<JobReply>>;
   ocr(payload: { items: string[] }): Promise<Reply<JobReply>>;
   ai(payload: { items: string[] }): Promise<Reply<JobReply>>;
+  transcribe(payload: { items: string[] }): Promise<Reply<JobReply>>;
+  onDrag(listener: (active: boolean) => void): () => void;
+  onCursor(listener: (point: { x: number; y: number; inside: boolean }) => void): () => void;
   preview(payload: { path: string }): Promise<Reply<PreviewData>>;
   pathForFile(file: File): string;
   dropped(): void;
@@ -174,6 +177,8 @@ let keyboard = false;
 let peekAt: number | null = null;
 /** Vero mentre un file è in volo: la corona non deve cambiare sotto il file. */
 let dragging = false;
+/** Dopo un rilascio il feed del cursore non deve riaprire la ruota per un attimo. */
+let cursorMuted = 0;
 
 /**
  * Quanto un file deve restare sopra un settore che ha una sotto-corona prima
@@ -301,6 +306,7 @@ const ACTION_HINTS: Record<string, string> = {
   ungz: "il file originale",
   audio: "solo la traccia audio",
   ai: "modello locale",
+  transcribe: "audio → testo",
 };
 
 const ACTION_BADGE: Record<string, string> = {
@@ -325,6 +331,7 @@ const ACTION_BADGE: Record<string, string> = {
   ungz: "GZ",
   audio: "♪",
   ai: "AI",
+  transcribe: "SRT",
 };
 
 /**
@@ -647,6 +654,9 @@ async function performOption(
   if (action.id === "ai") {
     return execute("Riassumi", () => api.ai({ items: paths }));
   }
+  if (action.id === "transcribe") {
+    return execute("Trascrivi", () => api.transcribe({ items: paths }));
+  }
   if (action.id === "create" || action.id === "extract") {
     return execute(`${action.label} ${option.label}`, () =>
       api.archive({ op: option.id, items: paths }),
@@ -908,6 +918,7 @@ function onDrag(event: DragEvent): void {
 async function onDrop(event: DragEvent): Promise<void> {
   event.preventDefault();
   dragging = false;
+  cursorMuted = Date.now() + 400;
   clearDwell();
   const paths = Array.from(event.dataTransfer?.files ?? [])
     .map((file) => api.pathForFile(file))
@@ -1057,6 +1068,34 @@ async function init(): Promise<void> {
       (entry) => entry.status === "failed" || entry.status === "cancelled",
     ).length;
     finish(done, failed);
+  });
+
+  // Il gesto che conta: il processo principale segue il cursore durante il
+  // trascinamento di sistema e manda la posizione relativa alla finestra.
+  // Ogni tick riapre la corona sotto il file, senza rilasciarlo.
+  api.onDrag((active) => {
+    dragging = active;
+    if (active) return;
+    clearDwell();
+    relax();
+  });
+
+  api.onCursor((point) => {
+    if (busy || Date.now() < cursorMuted) return;
+    if (!dragging) {
+      dragging = true;
+      const state = document.body.dataset.state;
+      if (state === "idle" || state === "pending") setState("open");
+    }
+    const hit = point.inside ? hitTest({ x: point.x, y: point.y }) : null;
+    if (hit) {
+      focusOn(hit.level, hit.index);
+      holdToOpen(hit.level, hit.index);
+    } else {
+      clearDwell();
+      hovered = null;
+      paint();
+    }
   });
 
   document.getElementById("hub")?.addEventListener("click", flip);

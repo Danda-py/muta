@@ -32,7 +32,7 @@ Grab them from the [releases page](../../releases). The betas are **not code-sig
 There is no main window. **The wheel is the window**: a frameless, always-on-top, transparent ring that you drop files onto.
 
 - **Three concentric rings, like gears.** Family → action → exact choice. Each step adds a ring around the previous one instead of replacing it, so the sector you were aiming at stays where it was: `Images → Resize → 800 px`, or `Documents → Convert → DOCX`.
-- **The rings open while you hold the file.** Hover a family for a moment and its actions appear around it; hover an action and the format ring follows. You drop once, on the last choice: no need to release the file to walk down the gears.
+- **The rings open while you hold the file.** Hover a family for a moment and its actions appear around it; hover an action and the format ring follows. You drop once, on the last choice: no need to release the file to walk down the gears. The cursor is tracked by the main process, so this works with a real drag from Finder or Explorer, not just with the page's drag events.
 - **Everything fades.** The wheel dissolves in when a drag starts and out when it ends; sectors and labels cross-fade between rings in 140–260 ms, with the system's reduced-motion setting respected.
 - **It appears when you start dragging a file.** No shortcut needed: pick a file up in Finder/Explorer and the wheel opens in place. It deliberately does *not* open under the cursor, so it can't steal the drop from the app you were dragging into; when the drag ends without a drop, it closes itself again.
 - **⌘⇧M / Ctrl+Shift+M** opens it under the cursor — the move for “drag, press, drop”. Press it again to move it, or close it when it's already under the pointer.
@@ -68,8 +68,9 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 | Audio & video | system FFmpeg, if installed | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV, GIF (12 fps, 480 px) |
 | OCR | Vision on macOS (no binary) · Tesseract elsewhere | images and scanned PDFs → `.txt` |
 | Local AI (optional) | Ollama on `127.0.0.1`, if running | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
+| Transcription (optional) | whisper.cpp, if installed (`whisper-cli` + a `ggml` model) | audio and video → `<name>.trascrizione.txt` + `.srt` |
 
-Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), ODT, 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg but **not transcribed**: there is no Whisper, so no offline TXT/SRT.
+Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), ODT, 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights.
 
 No LibreOffice, no Pandoc, no headless browser: `npm install` and it works the same on all three systems. Quick tools (resize, crop, rotate, blur, merge PDF) live in the wheel's back face and in the CLI.
 
@@ -87,6 +88,7 @@ muta pdf compress contratto.pdf
 muta pdf pages scansione.pdf              # one PNG per page
 muta ocr scansione.pdf
 muta ai verbale.pdf                       # local model, if Ollama is running
+muta transcribe intervista.mp4            # whisper.cpp → .txt + .srt
 muta archive zip foto.png nota.md
 muta sheets vendite.xlsx --to csv
 muta watch ~/Scansioni --intent archive --out ~/Archivio
@@ -103,6 +105,7 @@ Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are 
 - The input is only ever read.
 - EXIF/GPS are removed by default; you can keep metadata per recipe.
 - The optional summary runs on a model on your machine (Ollama at `127.0.0.1`); `MUTA_AI_URL` and `MUTA_AI_MODEL` change which one.
+- Transcription uses whisper.cpp on your machine, with a model file you own (`MUTA_WHISPER_MODEL`); nothing is uploaded.
 
 ## Build from source
 

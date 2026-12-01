@@ -1,6 +1,6 @@
 {
   "name": "muta",
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.5",
   "private": false,
   "type": "module",
   "description": "Local file converter with a radial menu: drop a file, say what it's for, get it ready. macOS, Windows and Linux.",

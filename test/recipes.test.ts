@@ -34,7 +34,7 @@ beforeEach(async () => {
 afterEach(async () => {
   if (previous === undefined) delete process.env.MUTA_CONFIG_DIR;
   else process.env.MUTA_CONFIG_DIR = previous;
-  await fs.rm(dir, { recursive: true, force: true });
+  await fs.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("validateRecipe", () => {

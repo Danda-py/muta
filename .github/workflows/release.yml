@@ -41,7 +41,17 @@ jobs:
       - run: npm run build
 
       - name: Build, sign, notarize
-        run: npx electron-builder --${{ matrix.platform }} --config electron-builder.config.cjs --publish never
+        shell: bash
+        # Le variabili vuote (nessun certificato configurato) non vanno passate:
+        # electron-builder le interpreterebbe come un percorso di file.
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then unset "$name"; fi
+          done
+          if [ -z "${APPLE_ID:-}" ]; then
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+          fi
+          npx electron-builder --${{ matrix.platform }} --config electron-builder.config.cjs --publish never
         env:
           # macOS: Developer ID Application. La notarizzazione parte solo se
           # ci sono anche le credenziali Apple.

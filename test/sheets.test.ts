@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -96,7 +97,7 @@ const ODS = zip({
 });
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-sheets-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-sheets-"));
 });
 
 afterEach(async () => {

@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
@@ -29,7 +30,7 @@ async function size(file: string) {
 }
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-tools-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-tools-"));
 });
 
 afterEach(async () => {

@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -42,7 +43,7 @@ function hostileZip(name: string): Buffer {
 }
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-arch-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-arch-"));
   await fs.mkdir(path.join(dir, "cartella", "dentro"), { recursive: true });
   await fs.writeFile(path.join(dir, "uno.txt"), "primo");
   await fs.writeFile(path.join(dir, "due.txt"), "secondo");

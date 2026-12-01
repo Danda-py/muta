@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import sharp from "sharp";
@@ -8,7 +9,7 @@ import { previewFile } from "../src/core/preview.js";
 let dir: string;
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-preview-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-preview-"));
 });
 
 afterEach(async () => {

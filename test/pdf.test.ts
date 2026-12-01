@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ async function textPdf(name: string, pages = 2): Promise<string> {
 }
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-pdf-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-pdf-"));
 });
 
 afterEach(async () => {

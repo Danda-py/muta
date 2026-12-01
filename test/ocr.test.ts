@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import sharp from "sharp";
@@ -30,7 +31,7 @@ async function textPdf(name: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  dir = await fs.mkdtemp(path.join(process.env.TMPDIR ?? "/tmp", "muta-ocr-"));
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), "muta-ocr-"));
 });
 
 afterEach(async () => {

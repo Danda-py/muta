@@ -143,7 +143,7 @@ Three rules the code keeps:
 
 ## Status
 
-Beta. Verified on macOS (including the automatic wheel on drag); the Windows and Linux drag hooks are implemented but not yet verified on real machines. Wayland can't tell an app that another app started a drag, so there the shortcut gesture remains. Details and the FLIP feature-by-feature comparison are in [`docs/PARITA-FLIP.md`](docs/PARITA-FLIP.md) (Italian).
+Beta. Verified on macOS (including the automatic wheel on drag); the Windows and Linux drag hooks are implemented but not yet verified on real machines. Wayland can't tell an app that another app started a drag, so there the shortcut gesture remains.
 
 ## Contributing
 

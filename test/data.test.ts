@@ -6,7 +6,7 @@ import { convertFile } from "../src/core/convert.js";
 import type { Engine } from "../src/core/types.js";
 
 /**
- * Le rotte dati che FLIP ha e MUTA no: XML, INI e JSON Lines. Un formato si
+ * Le rotte dati meno comuni: XML, INI e JSON Lines. Un formato si
  * considera supportato solo se il file prodotto si rilegge, quindi i test
  * fanno andata e ritorno, e verificano che i casi impossibili falliscano
  * **senza** lasciare mezzi file.

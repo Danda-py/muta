@@ -321,43 +321,34 @@ Tre regole non negoziabili, le stesse che rendono affidabile un convertitore:
 2. **Nessun file a metà.** Si scrive su un temporaneo nella stessa cartella e si pubblica con una rename.
 3. **Niente promesse vuote.** I formati che nessun motore disponibile sa produrre sono disabilitati, non nascosti e non promessi.
 
-## Parità con FLIP
+## Cosa c'è e cosa manca
 
-La lista completa, funzione per funzione, con lo stato di MUTA e cosa serve per arrivarci è in [`docs/PARITA-FLIP.md`](docs/PARITA-FLIP.md). Qui il riassunto.
+**C'è**
 
-FLIP (v1.0.1, GPL-3.0-only, Windows x64) è il riferimento: trascini un file da Esplora file, premi un tasto, e cade su un formato nella ruota che segue il cursore. MUTA non ne copia il codice, ma deve arrivare alle stesse funzioni restando su macOS, Windows e Linux.
+- **La ruota è la finestra**: anello trasparente sempre in primo piano, bersaglio di rilascio.
+- **La ruota che compare da sola al trascinamento**: macOS usa il pasteboard di trascinamento, senza permessi; Windows `SetWinEventHook` filtrato sulle finestre di Esplora file; Linux X11 le notifiche XFixes su `XdndSelection`. Provato su macOS; su Windows e Linux l'aggancio c'è ma non è stato provato qui.
+- **Più file insieme**: coda con stato per file, annulla singolo e annulla tutto.
+- **Il risultato accanto all'originale**: policy `suffix` di default, poi `overwrite`/`skip`/`fail`.
+- **Ricette e intenti** incorporati e importabili in JSON, con cartelle sorvegliate (`muta watch`, regole per sottocartella e log).
+- **Dati strutturati**: JSON, YAML, CSV, TSV, XML, INI, JSONL.
+- **Immagini, documenti, PDF**: sharp, pdfkit, docx, mammoth, unpdf — senza LibreOffice né Pandoc; ODT letto con il lettore ZIP di casa.
+- **Audio e video**: FFmpeg di sistema, se installato; trascrizione con whisper.cpp, riassunto con Ollama.
+- **Barra di sistema** con scorciatoia globale e un tasto per intento.
+- **Strumenti rapidi**: ritaglia, ruota, ridimensiona, sfoca, unisci PDF — nella ruota e in CLI.
+- **Fogli di calcolo**: XLSX, XLSM, XLTX e ODS → CSV, TSV, JSON, PDF senza Office.
+- **Operazioni PDF**: comprimi, estrai testo, PDF/A (con Ghostscript), unisci, pagine in PNG, OCR.
+- **Archivi**: crea/estrai ZIP, TAR, TGZ e CBZ, comprimi/apri GZ, senza binari esterni.
 
-**C'è già**
+**Manca**
 
-| FLIP | MUTA |
-|---|---|
-| Ruota di formati sotto il cursore | **la ruota è la finestra**: anello trasparente sempre in primo piano, bersaglio di rilascio |
-| Ruota che compare da sola al trascinamento | macOS: pasteboard di trascinamento, senza permessi; Windows: `SetWinEventHook` filtrato sulle finestre di Esplora file; Linux X11: notifiche XFixes su `XdndSelection`. Wayland non espone niente di equivalente. Provato su macOS; su Windows e Linux l'aggancio c'è ma non è stato provato qui |
-| Più file insieme | coda con stato per file, annulla singolo e annulla tutto |
-| Formato accanto all'originale | policy `suffix` di default, poi `overwrite`/`skip`/`fail` |
-| Preset e ricette | intenti incorporati, ricette importabili in JSON |
-| Cartelle sorvegliate | `muta watch` con regole per sottocartella e log |
-| Dati strutturati | JSON, YAML, CSV, TSV, **XML, INI, JSONL** |
-| Immagini, documenti, PDF | sharp, pdfkit, docx, mammoth, unpdf — senza LibreOffice né Pandoc |
-| Audio e video | FFmpeg di sistema, se installato |
-| Barra di sistema | menu bar/tray con scorciatoia globale e un tasto per intento |
-| Strumenti rapidi | ritaglia, ruota, ridimensiona, sfoca, unisci PDF — nella ruota e in CLI |
-| Fogli di calcolo | XLSX e ODS → CSV, TSV, JSON, PDF senza Office |
-| Impostazioni | combinazione, posizione, sempre visibile, intento predefinito |
-| Operazioni PDF | comprimi, estrai testo, PDF/A (con Ghostscript), unisci, pagine in PNG, OCR — seconda corona della famiglia PDF |
-| OCR | testo da immagini e da PDF scansionati, nel retro della ruota e con `muta ocr` |
-| Archivi | crea/estrai ZIP, TAR, TGZ e CBZ, comprimi/apri GZ dalla corona Archivi, in CLI e senza binari esterni |
-
-**Manca, in ordine di importanza**
-
-1. **Wayland**: la ruota che compare da sola funziona su macOS e Windows e su Linux X11; un compositor Wayland non permette a un'app di sapere che un'altra ha cominciato un trascinamento. Lì resta il gesto «trascina, premi il tasto, rilascia».
-2. Rimozione sfondo: serve un modello dedicato. La trascrizione locale invece c'è (whisper.cpp con un modello `ggml`), e il riassunto passa da Ollama.
+1. **Wayland**: un compositor Wayland non permette a un'app di sapere che un'altra ha cominciato un trascinamento. Lì resta il gesto «trascina, premi il tasto, rilascia».
+2. Rimozione dello sfondo: serve un modello dedicato.
 3. PDF/A-2b con un validatore vero: Ghostscript la produce, ma senza verifica la conformità non si dichiara.
-4. Archivi 7z e RAR, e 3D/vettoriale (OBJ, FBX, STL, PLY, GLB, 3MF, DAE, DXF). ZIP, TAR, TGZ, CBZ e GZ ci sono.
-5. XLS (binario) e ODT; XLSM e XLTX sono già letti come XLSX.
+4. Archivi 7z e RAR, e 3D/vettoriale (OBJ, FBX, STL, PLY, GLB, 3MF, DAE, DXF).
+5. XLS (binario).
 6. Controllo aggiornamenti firmati.
 
-La regola resta quella di sempre: niente compare nel menu finché un motore non sa davvero produrlo. Aggiungere una riga al catalogo senza motore sarebbe una promessa vuota.
+La regola resta quella di sempre: niente compare nel menu finché un motore non sa davvero produrlo.
 
 ## Verifiche
 

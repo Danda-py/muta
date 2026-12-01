@@ -762,7 +762,7 @@ function createRing(): BrowserWindow {
 /** Mostra la ruota, creandola se non c'è: è la sola cosa che l'app ha da mostrare. */
 /**
  * Dove cade la ruota quando la si chiede col tasto: centrata sul cursore,
- * dentro lo schermo in cui si trova. È il gesto di FLIP — trascini dal Finder,
+ * dentro lo schermo in cui si trova. È il gesto del trascinamento — dal Finder,
  * premi il tasto, la ruota si apre sotto il file — senza spostare il cursore.
  */
 function ringPositionAtCursor(): { x: number; y: number } {

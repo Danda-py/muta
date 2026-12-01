@@ -961,7 +961,7 @@ function reset(): void {
   paint();
 }
 
-function flip(): void {
+function showOtherFace(): void {
   if (busy) return;
   if (peekAt !== null) {
     closePeek();
@@ -1098,7 +1098,7 @@ async function init(): Promise<void> {
     }
   });
 
-  document.getElementById("hub")?.addEventListener("click", flip);
+  document.getElementById("hub")?.addEventListener("click", showOtherFace);
   peekEl.addEventListener("click", closePeek);
 
   // Rotellina: gira la corona più profonda, come le frecce ma senza muovere

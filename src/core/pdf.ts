@@ -9,7 +9,7 @@ import { runTool } from "./tools.js";
 
 /**
  * Operazioni PDF: non sono formati di uscita, sono lavori sul PDF stesso.
- * Stanno nella sotto-corona della famiglia «PDF», come in FLIP.
+ * Stanno nella sotto-corona della famiglia «PDF».
  *
  * `compress` riscrive il documento con i flussi di oggetti: toglie ridondanza
  * della struttura, non ricodifica le immagini. Se il file è già ottimizzato
@@ -20,7 +20,7 @@ import { runTool } from "./tools.js";
  * profilo di output e font incorporati non sarebbe PDF/A.
  *
  * `pages` rasterizza ogni pagina in PNG con PDF.js e un canvas nativo: è la
- * pagina PDF come immagine, che FLIP offre nello stesso giro.
+ * pagina PDF come immagine, nello stesso giro della conversione.
  */
 
 export type PdfOp = "compress" | "text" | "pdfa" | "merge" | "pages";

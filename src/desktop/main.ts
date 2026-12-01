@@ -792,6 +792,10 @@ function sendToRing(channel: string, payload: unknown): void {
   if (ring && !ring.isDestroyed()) ring.webContents.send(channel, payload);
 }
 
+/**
+ * `MUTA_CURSOR_FEED=1` avvia il feed senza un trascinamento: serve a provare
+ * il percorso cursore → ruota senza doverne generare uno vero.
+ */
 function startCursorFeed(): void {
   if (cursorFeed) return;
   cursorFeed = setInterval(() => {
@@ -1331,6 +1335,13 @@ if (!app.requestSingleInstanceLock()) {
     void registerIntentShortcuts();
 
     if (wanted || (!tray && !shortcut)) showRing();
+
+    // Prova del percorso cursore → corone senza generare un trascinamento
+    // vero, che il sistema non permette di simulare.
+    if (process.env.MUTA_CURSOR_FEED === "1") {
+      showRing();
+      startCursorFeed();
+    }
 
     app.on("activate", () => {
       if (!activeShortcut) registerShortcut();

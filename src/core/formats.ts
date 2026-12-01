@@ -19,6 +19,7 @@ export const FORMATS: Format[] = [
   // Documenti e testi
   { id: "pdf", category: "document", ext: ["pdf"], lossy: false },
   { id: "docx", category: "document", ext: ["docx"], lossy: false },
+  { id: "odt", category: "document", ext: ["odt"], lossy: true, caveat: "tabelle e immagini non importate" },
   { id: "txt", category: "document", ext: ["txt"], lossy: true, caveat: "perdi la formattazione" },
   { id: "md", category: "document", ext: ["md", "markdown"], lossy: false },
 

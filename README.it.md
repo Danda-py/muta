@@ -150,7 +150,7 @@ Misure su macOS Intel (Electron 45): RSS di tutta la gerarchia di processi, medi
 | Famiglia | Motore | Formati |
 |---|---|---|
 | Immagini | sharp (libvips, precompilato per i tre OS) + codec BMP/ICO propri | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
-| Documenti | pdfkit · docx · mammoth · unpdf (JavaScript puro) | PDF, DOCX, MD, TXT |
+| Documenti | pdfkit · docx · mammoth · unpdf (JavaScript puro) + lettore ODT proprio | PDF, DOCX, ODT, MD, TXT |
 | Dati | parser proprio + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Fogli di calcolo | lettore ZIP e parser XML propri + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |
 | Operazioni PDF | pdf-lib · unpdf · PDF.js con canvas nativo · Ghostscript (opzionale) | Comprimi, Estrai testo, PDF/A-2b, Unisci, Pagine in PNG |
@@ -160,7 +160,7 @@ Misure su macOS Intel (Electron 45): RSS di tutta la gerarchia di processi, medi
 | AI locale (opzionale) | Ollama su `127.0.0.1`, se in esecuzione | riassunto di PDF, DOCX, MD, TXT → `<nome>.riassunto.md` |
 | Trascrizione (opzionale) | whisper.cpp, se installato (`whisper-cli` + un modello `ggml`) | audio e video → `<nome>.trascrizione.txt` + `.srt` |
 
-Ingresso e uscita non sono la stessa lista. sharp legge PNG, JPEG, WebP, AVIF, TIFF, GIF e SVG e scrive quelli più comuni; BMP e ICO sono letti e scritti da codec propri di MUTA (bitmap non compressi a 24/32 bit, ICO con dentro un PNG o un DIB). XLS (il vecchio formato binario), ODT, 7z, RAR e i formati 3D/vettoriali (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) **non sono supportati**: servono un decoder o un motore che MUTA non include. Audio e video si convertono con FFmpeg; la **trascrizione** passa da whisper.cpp quando lo installi, con il modello che scegli tu (`MUTA_WHISPER_MODEL`). MUTA non scarica pesi.
+Ingresso e uscita non sono la stessa lista. sharp legge PNG, JPEG, WebP, AVIF, TIFF, GIF e SVG e scrive quelli più comuni; BMP e ICO sono letti e scritti da codec propri di MUTA (bitmap non compressi a 24/32 bit, ICO con dentro un PNG o un DIB). XLS (il vecchio formato binario), 7z, RAR e i formati 3D/vettoriali (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) **non sono supportati**: servono un decoder o un motore che MUTA non include. Audio e video si convertono con FFmpeg; la **trascrizione** passa da whisper.cpp quando lo installi, con il modello che scegli tu (`MUTA_WHISPER_MODEL`). MUTA non scarica pesi.
 
 Nessun motore documento richiede LibreOffice, Pandoc o un browser headless: funziona identico sui tre sistemi operativi appena dopo `npm install`.
 
@@ -278,7 +278,7 @@ npm run dist:dir     # solo l'app non impacchettata (per provare velocemente)
 
 Gli artefatti finiscono in `release/`. Configurazione in `electron-builder.config.cjs`, icona in `build/`, entitlement macOS in `build/entitlements.mac.plist`.
 
-**Il pacchetto va costruito sul sistema operativo che lo userà.** sharp porta un binario nativo per piattaforma e architettura: incrociare le build produce applicazioni che si aprono ma non convertono immagini. `.github/workflows/release.yml` usa per questo una matrice di runner (macOS, Windows, Linux) e costruisce alla tag `v*`.
+**Il pacchetto va costruito sul sistema operativo che lo userà.** sharp porta un binario nativo per piattaforma e architettura: incrociare le build produce applicazioni che si aprono ma non convertono immagini. per questo ogni pacchetto va costruito sulla macchina che lo userà.
 
 **Firma.** Le credenziali si passano dall'ambiente, mai dal repository:
 
@@ -311,7 +311,7 @@ src/desktop/      main.ts (ruota + tray + scorciatoie + IPC) · queue.ts (coda) 
   assets/         icone della barra di sistema        preload.cjs (ponte IPC)
 build/            icona e entitlements macOS
 electron-builder.config.cjs   dmg/zip · nsis/portable · AppImage/tar.gz, firma da ambiente
-.github/workflows/release.yml build per piattaforma, con firma dai secret
+release/          i pacchetti costruiti su questa macchina
 test/             planner, output, conversioni end-to-end, documenti, watch (+ regole e log), ricette, catalogo dei motori, coda UI
 ```
 

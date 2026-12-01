@@ -3,7 +3,7 @@
  *
  * Electron è la stessa app su macOS, Windows e Linux, ma i binari nativi
  * (sharp) sono per piattaforma: il pacchetto va costruito **su** ogni sistema
- * operativo, non incrociato. Per questo il workflow di `.github/workflows`
+ * operativo, non incrociato. Per questo ogni pacchetto si costruisce sulla
  * usa una matrice di runner.
  *
  * Firma: electron-builder legge le credenziali dall'ambiente e non dal

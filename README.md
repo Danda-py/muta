@@ -11,9 +11,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 [![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-6b7bd6.svg)
 ![Status](https://img.shields.io/badge/status-beta-f0b45a.svg)
-[![release](https://img.shields.io/github/v/release/Danda-py/muta?include_prereleases&color=f0b45a)](../../releases)
-
-[Italiano](README.it.md) · [Releases](../../releases) · [How it compares](#why-another-converter)
+[Italiano](README.it.md) · [How it compares](#why-another-converter)
 
 ## Download (beta)
 
@@ -23,7 +21,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 | Windows 10/11 (x64) | `.exe` installer or portable |
 | Linux (x64) | `.AppImage` / `.tar.gz` |
 
-Grab them from the [releases page](../../releases). The betas are **not code-signed** yet: on macOS right-click the app → **Open** the first time; on Windows choose **More info → Run anyway** if SmartScreen complains. On Linux make the AppImage executable (`chmod +x MUTA-*.AppImage`).
+They are built from source with `npm run dist` on the OS that will run them (see below). The builds are **not code-signed** yet: on macOS right-click the app → **Open** the first time; on Windows choose **More info → Run anyway** if SmartScreen complains. On Linux make the AppImage executable (`chmod +x MUTA-*.AppImage`).
 
 ## The wheel
 
@@ -60,7 +58,7 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 | Family | Engine | Formats |
 |---|---|---|
 | Images | sharp (libvips) + own BMP/ICO codecs | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
-| Documents | pdfkit · docx · mammoth · unpdf | PDF, DOCX, MD, TXT |
+| Documents | pdfkit · docx · mammoth · unpdf + own ODT reader | PDF, DOCX, ODT, MD, TXT |
 | Data | own parsers + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Spreadsheets | own ZIP reader and XML parser + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |
 | PDF operations | pdf-lib · unpdf · PDF.js + native canvas · Ghostscript (optional) | compress, extract text, PDF/A-2b, merge, pages → PNG |
@@ -70,7 +68,7 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 | Local AI (optional) | Ollama on `127.0.0.1`, if running | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
 | Transcription (optional) | whisper.cpp, if installed (`whisper-cli` + a `ggml` model) | audio and video → `<name>.trascrizione.txt` + `.srt` |
 
-Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), ODT, 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights.
+Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights.
 
 No LibreOffice, no Pandoc, no headless browser: `npm install` and it works the same on all three systems. Quick tools (resize, crop, rotate, blur, merge PDF) live in the wheel's back face and in the CLI.
 
@@ -110,7 +108,6 @@ Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are 
 ## Build from source
 
 ```bash
-git clone https://github.com/<you>/muta.git
 cd muta
 npm install
 npm run desktop        # menu bar icon, then ⌘⇧M / Ctrl+Shift+M
@@ -126,7 +123,7 @@ npm run dist:win     # NSIS + portable
 npm run dist:linux   # AppImage + tar.gz
 ```
 
-`.github/workflows/release.yml` builds all three on a runner matrix for every `v*` tag and attaches them to the release.
+Each build produces the installer for its own platform in `release/`.
 
 ## How it's built
 

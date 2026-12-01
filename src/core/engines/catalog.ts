@@ -37,7 +37,7 @@ export const ENGINE_CATALOG = {
   document: {
     id: "document",
     label: "Documenti (PDF, DOCX, Markdown)",
-    input: ["pdf", "docx", "md", "txt"],
+    input: ["pdf", "docx", "odt", "md", "txt"],
     output: ["pdf", "docx", "md", "txt"],
   },
   ffmpeg: {

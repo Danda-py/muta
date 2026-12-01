@@ -17,6 +17,8 @@ manuale riportata nel README; una riga «manca» significa che non c'è, e non �
 | Tre corone che si aggiungono (famiglia → azione → scelta) | **fatto** | concentriche, nessuna sostituzione: la prima resta al suo posto quando si apre la seconda e la terza. `Esc` toglie solo l'anello esterno; i file restano in attesa tra un anello e l'altro |
 | Ruota che segue il cursore su più schermi | **fatto** | il tasto la centra sul cursore, dentro lo schermo in cui si trova; se è già aperta e la vuoi altrove la sposta, se ce l'hai sotto la chiude |
 | Tasto-gesto durante il trascinamento da Esplora file/Finder | **fatto** | trascina dal Finder, premi `⌘⇧M`: la ruota si apre sotto il cursore e riceve il rilascio. Verificato che il tasto globale arriva con il mouse premuto; il rilascio da Finder in sé non è riproducibile con eventi sintetici, quindi è da provare a mano |
+| Sottocorone che si aprono con il file ancora in mano | **fatto** | il processo principale segue il cursore di sistema ogni 60 ms e manda al renderer la posizione relativa alla finestra; sostando 260 ms su un settore con figli si apre la corona successiva, senza rilasciare il file. Non dipende più dagli eventi `dragover` della pagina, che con un trascinamento vero non arrivavano in modo affidabile |
+| Animazioni e transizioni | **fatto** | dissolvenza della finestra all'apertura e alla chiusura (140 ms), settori ed etichette a cascata con curva elastica, settore che si accende durante l'attesa (260 ms), centro che risponde ai cambi di stato, arco di avanzamento animato, anteprima in dissolvenza; `prefers-reduced-motion` rispettato |
 | Ruota che si apre da sola, senza premere niente | **fatto** (macOS) / parziale (Windows, Linux) | un aiutante per piattaforma riconosce l'inizio del drag: su macOS il pasteboard di trascinamento (`src/desktop/dragwatch.ts`), senza permesso Accessibilità; su Windows `SetWinEventHook` fuori processo, filtrato sulle finestre di Esplora file; su Linux X11 le notifiche XFixes su `XdndSelection`. Wayland non espone un equivalente. La ruota si apre dove sta, non sotto il cursore, così non ruba il rilascio all'app sotto. Provato su macOS (drag simulato con il pasteboard: `start`/`end`, testo ignorato; aiutante ~23 MB di RSS); su Windows e Linux l'aggancio non è stato provato qui |
 | Tasto configurato (frecce, Spazio, `<>`, altra lettera) | **fatto** | la schermata impostazioni cambia la combinazione; se è occupata lo dice e riprende la precedente |
 | Cambiare formato o strumento | **fatto** | famiglie con due anelli interni e retro con gli strumenti; da tastiera frecce, `Tab`/`⇧Tab`, `Home`/`End`, cifre `1`…`9`, `Invio` o `↓` entrano, `↑` e `Esc` tornano indietro; la rotellina gira la corona più profonda |
@@ -39,7 +41,7 @@ manuale riportata nel README; una riga «manca» significa che non c'è, e non �
 | Pagina PDF come immagine | **fatto** | operazione «Pagine»: PDF.js rasterizza ogni pagina in PNG a scala 2 con `@napi-rs/canvas`; test in `test/pdf.test.ts`, CLI `muta pdf pages` |
 | Rimuovi sfondo | manca | modello locale (es. onnxruntime + U2Net) e un download separato |
 | OCR (estrazione testo) | **fatto** | su macOS Vision via osascript (nessun binario, ~1 s a pagina in modalità veloce); altrove Tesseract se nel PATH, altrimenti la voce non compare. Un PDF che ha già testo non passa dall'OCR. Test in `test/ocr.test.ts`, CLI `muta ocr` |
-| Trascrizione con Whisper (TXT/SRT) | manca | modello Whisper locale: centinaia di MB, da scaricare a parte |
+| Trascrizione con Whisper (TXT/SRT) | **fatto** (opzionale) | `src/core/transcribe.ts`: whisper.cpp (`whisper-cli`) + un modello `ggml-*.bin` trovato in `~/.cache/whisper`, `~/whisper.cpp/models`, Homebrew o indicato con `MUTA_WHISPER_MODEL`. Produce `<nome>.trascrizione.txt` e `.srt`; la voce è disabilitata e spiega cosa manca se non c'è. Test con un finto `whisper-cli` in `test/transcribe.test.ts` |
 | Bundle ZIP di più file | **fatto** | corona Archivi: Crea ZIP/TAR da più file o da una cartella, con i propri scrittori ZIP e TAR |
 
 ## Formati
@@ -47,15 +49,15 @@ manuale riportata nel README; una riga «manca» significa che non c'è, e non �
 | Famiglia FLIP | Stato in MUTA | Note |
 |---|---|---|
 | Immagini PNG, JPEG, WebP, TIFF, GIF, AVIF | **fatto** | sharp |
-| Immagini BMP, ICO | **fatto** | encoder propri in `src/core/engines/image.ts`: BMP 24 bit e ICO con PNG dentro, lato massimo 256 px; test in `test/convert.test.ts` |
+| Immagini BMP, ICO | **fatto** | lettura e scrittura: decodificatori in `src/core/engines/raster.ts` (BMP 24/32 bit non compresso, ICO con PNG o DIB), encoder in `image.ts` (BMP 24 bit, ICO con PNG, lato massimo 256 px); test in `test/raster.test.ts` e `test/convert.test.ts` |
 | PDF, DOCX, Markdown, TXT | **fatto** | pdfkit, docx, mammoth, unpdf; anche PDF → TXT |
-| ODT | manca | serve un parser ODT o LibreOffice (MUTA oggi non lo richiede) |
+| ODT | **fatto** | `src/core/odt.ts`: l'ODT è uno ZIP con `content.xml`, letto con il lettore ZIP di casa; titoli e paragrafi diventano Markdown, tabelle e immagini sono dichiarate come perdita. Test in `test/odt.test.ts` |
 | Dati JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML | **fatto** | parser propri + `yaml` + `smol-toml`, nessuna dipendenza di sistema |
 | Fogli XLSX, ODS → PDF/CSV/TSV/JSON | **fatto** | lettore ZIP e parser XML propri (`src/core/zip.ts`, `xml.ts`), esportazione in `sheets.ts`; test in `test/sheets.test.ts` |
 | Fogli XLSM, XLTX | **fatto** | stesso lettore ZIP/XML di XLSX: `SHEET_SOURCE` in `src/core/sheets.ts`; test in `test/sheets.test.ts` |
 | Fogli XLS | manca | è binario (BIFF): serve un parser dedicato |
 | 3D OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE | manca | serve una libreria di conversione 3D (gltf-transform copre solo GLB/GLTF) |
-| Vettoriale SVG, DXF | manca | SVG è solo input in `sharp`; DXF richiede un parser dedicato |
+| Vettoriale SVG, DXF | parziale | SVG è letto in ingresso e rasterizzato da `sharp` (SVG → PNG/JPEG/…); non si scrive SVG e DXF richiede un parser dedicato |
 | Archivi ZIP e TAR (crea ed estrai) | **fatto** | `src/core/archives.ts`: scrittore ZIP (deflate + CRC32) e TAR ustar, estrazione con protezione dai percorsi ostili; test in `test/archives.test.ts` |
 | Archivi GZ, TGZ, CBZ | **fatto** | TGZ = TAR + gzip (zlib di Node), CBZ = ZIP con altra estensione, GZ = un file solo; estrazione inclusa. Test in `test/archives.test.ts` |
 | Archivi 7z, RAR | manca | serve un decoder dedicato |

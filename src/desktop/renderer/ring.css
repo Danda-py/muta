@@ -139,7 +139,7 @@ svg {
     opacity 180ms var(--ease),
     fill 160ms var(--ease),
     stroke 160ms var(--ease),
-    transform 220ms var(--ease);
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
   animation: crown 260ms var(--ease) backwards;
 }
 
@@ -157,6 +157,15 @@ svg {
 .sector.hold {
   fill: color-mix(in srgb, var(--tone) 34%, var(--surface-deep));
   stroke: color-mix(in srgb, var(--tone) 55%, transparent);
+  animation: dwell 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Il settore si accende mentre aspetti: la corona sta per aprirsi da sola. */
+@keyframes dwell {
+  from {
+    fill: var(--surface);
+    transform: scale(0.986);
+  }
 }
 
 /* Disponibile = opacità piena; «serve Ghostscript» resta visibile ma smorto. */
@@ -191,6 +200,7 @@ svg {
   opacity: 0;
   transition:
     opacity 180ms var(--ease),
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
     color 120ms var(--ease);
   animation: crown-label 260ms var(--ease) backwards;
 }
@@ -235,6 +245,10 @@ svg {
     background 140ms var(--ease),
     color 140ms var(--ease),
     border-color 140ms var(--ease);
+}
+
+.slot.on {
+  transform: translate(-50%, -50%) scale(1.06);
 }
 
 .slot.on .name {
@@ -346,7 +360,9 @@ body[data-mode="tools"] #hub-face i:last-child {
   transform: rotate(-90deg);
   transform-origin: 190px 190px;
   opacity: 0;
-  transition: opacity 180ms var(--ease);
+  transition:
+    stroke-dashoffset 260ms var(--ease),
+    opacity 180ms var(--ease);
 }
 
 /* --- anteprima (Spazio) --------------------------------------------------- */
@@ -635,6 +651,63 @@ body[data-state="pending"] #hub {
       inset 0 0.5px 0 rgba(255, 255, 255, 0.2),
       inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 20%, transparent),
       0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* --- movimento ------------------------------------------------------------ */
+
+/* Il centro risponde ai cambi di stato: si apre, si posa, si chiude. */
+body[data-state="open"] #hub {
+  animation: hub-open 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body[data-state="done"] #hub {
+  animation: hub-done 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body[data-state="busy"] #hub {
+  animation: hub-busy 260ms var(--ease);
+}
+
+@keyframes hub-open {
+  0% {
+    transform: scale(0.93);
+  }
+  62% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hub-done {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hub-busy {
+  from {
+    transform: scale(0.97);
+  }
+}
+
+/* La presa compare con la ruota, non prima. */
+#grip {
+  animation: grip-in 320ms var(--ease) 90ms both;
+}
+
+@keyframes grip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
 

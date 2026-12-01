@@ -5,6 +5,7 @@ import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import PDFDocument from "pdfkit";
 import mammothImport from "mammoth";
 import type { Engine, RunInput, RunResult } from "../types.js";
+import { readOdt } from "../odt.js";
 import { ENGINE_CATALOG } from "./catalog.js";
 
 const meta = ENGINE_CATALOG.document;
@@ -52,6 +53,7 @@ export const documentEngine: Engine = {
   },
 
   noteOf(from, to) {
+    if (from === "odt") return "tabelle e immagini non vengono importate";
     if (to === "txt") {
       if (from === "md") return "perdi titoli, link ed elenchi";
       if (from === "docx") return "perdi formattazione, tabelle e immagini";
@@ -127,6 +129,10 @@ async function blocksFrom(input: RunInput, warnings: string[]): Promise<Block[]>
     const markdown = await toMarkdown(input);
     return parseMarkdown(markdown, warnings);
   }
+  if (input.from === "odt") {
+    warnings.push("ODT letto come testo: tabelle, immagini e stili non vengono importati");
+    return parseMarkdown(await readOdt(input.source), warnings);
+  }
   throw new Error(`il motore documenti non impagina ${input.from}`);
 }
 
@@ -144,6 +150,9 @@ async function toMarkdown(input: RunInput): Promise<string> {
   }
   if (input.from === "pdf") {
     return normalizeText(await pdfText(input.source));
+  }
+  if (input.from === "odt") {
+    return await readOdt(input.source);
   }
   throw new Error(`il motore documenti non legge ${input.from}`);
 }
@@ -169,6 +178,9 @@ async function toPlainText(input: RunInput, warnings: string[]): Promise<string>
   if (input.from === "md") {
     const markdown = await fs.readFile(input.source, "utf8");
     return blocksToText(parseMarkdown(markdown, warnings));
+  }
+  if (input.from === "odt") {
+    return blocksToText(parseMarkdown(await readOdt(input.source), warnings));
   }
   throw new Error(`il motore documenti non legge ${input.from}`);
 }

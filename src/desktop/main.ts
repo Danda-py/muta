@@ -133,6 +133,8 @@ interface StoredSettings {
   shortcut?: string;
   position?: "corner" | "center" | "current";
   defaultIntent?: string;
+  /** Bordo di conferma dopo un lavoro riuscito. */
+  glow?: boolean;
 }
 let stored: StoredSettings = {};
 let placeTimer: NodeJS.Timeout | null = null;
@@ -629,6 +631,7 @@ interface SettingsState {
   always: boolean;
   position: StoredSettings["position"];
   defaultIntent: string;
+  glow: boolean;
 }
 
 function settingsState(): SettingsState {
@@ -638,6 +641,7 @@ function settingsState(): SettingsState {
     always: stored.always === true,
     position: stored.position ?? "corner",
     defaultIntent: stored.defaultIntent ?? "web",
+    glow: stored.glow !== false,
   };
 }
 
@@ -692,6 +696,8 @@ function applySettings(next: Partial<StoredSettings>): string | null {
   }
 
   if (typeof next.defaultIntent === "string") remember({ defaultIntent: next.defaultIntent });
+
+  if (typeof next.glow === "boolean") remember({ glow: next.glow });
 
   refreshTrayMenu();
   return null;
@@ -859,7 +865,7 @@ function dismissGlow(): void {
  * la sua notifica, e non merita una festa.
  */
 function flashSuccess(): void {
-  if (process.env.MUTA_GLOW === "0") return;
+  if (process.env.MUTA_GLOW === "0" || stored.glow === false) return;
   const debug = process.env.MUTA_GLOW_DEBUG === "1";
   if (debug) console.log(`MUTA: bordo di conferma su ${screen.getAllDisplays().length} schermi`);
   dismissGlow();
@@ -1422,6 +1428,9 @@ if (!app.requestSingleInstanceLock()) {
 
     // Prova del bordo di conferma senza dover convertire niente.
     if (process.env.MUTA_GLOW_TEST === "1") flashSuccess();
+
+    // Apre le impostazioni all'avvio: serve alle prove automatiche.
+    if (process.env.MUTA_SETTINGS_TEST === "1") openSettings();
 
     app.on("activate", () => {
       if (!activeShortcut) registerShortcut();

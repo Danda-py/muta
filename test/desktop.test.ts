@@ -31,6 +31,22 @@ afterEach(async () => {
   }
 });
 
+describe("geometria della ruota", () => {
+  it("un settore solo occupa l'anello intero invece di restare vuoto", () => {
+    // Un arco che parte e finisce nello stesso punto non disegna niente: era
+    // il motivo per cui la seconda corona di Dati e Fogli sembrava rotta.
+    const path = sectorPath(0, 1, { inner: 60, outer: 90, center: { x: 0, y: 0 } });
+    expect((path.match(/A /g) ?? []).length).toBe(4);
+    expect(path).toContain("M 0 -90.00");
+  });
+
+  it("con più settori resta la geometria a spicchi", () => {
+    const path = sectorPath(0, 4, { inner: 60, outer: 90, center: { x: 0, y: 0 } });
+    expect((path.match(/A /g) ?? []).length).toBe(2);
+    expect(path).toContain("M 0.00 -90.00");
+  });
+});
+
 describe("collectPaths", () => {
   it("espande una cartella tenendo solo i formati noti", async () => {
     await write("nota.md");

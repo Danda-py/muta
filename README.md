@@ -39,7 +39,7 @@ There is no main window. **The wheel is the window**: a frameless, always-on-top
 - **Keyboard**: arrows / `Tab` move, `Enter` or `↓` goes deeper, `↑` and `Esc` go back, `1`…`9` jump to a sector.
 - **Output lands next to the original**, never on top of it: `photo.webp`, `photo (1).webp`. The original is never modified.
 - **Only real formats appear.** If FFmpeg or Ghostscript isn't installed, the sector is disabled and says so instead of pretending.
-- **A quiet “done” signal.** When a conversion finishes without failures, a green border lights up around every screen for a moment and fades out. It never takes clicks or focus, so it doesn't interrupt what you're doing; `MUTA_GLOW=0` turns it off.
+- **A quiet “done” signal.** When a conversion finishes without failures, a green border lights up around every screen for a moment and fades out. It never takes clicks or focus, so it doesn't interrupt what you're doing; Turn it off in Settings (or with `MUTA_GLOW=0`).
 
 Runs in the menu bar / system tray, remembers where you left it, and can stay on screen permanently if you prefer.
 

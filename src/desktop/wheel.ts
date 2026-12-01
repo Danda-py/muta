@@ -65,6 +65,24 @@ export function labelPoint(index: number, count: number, radius: number): WheelP
 
 /** Path SVG di un settore d'anello, con coordinate relative al centro. */
 export function sectorPath(index: number, count: number, layout: WheelLayout): string {
+  const n = (value: number) => value.toFixed(2);
+
+  // Un settore solo occupa tutto l'anello. Un arco che parte e finisce nello
+  // stesso punto non disegna niente — e la corona sembrava vuota — quindi lo
+  // si costruisce con due semicirchi: uno esterno in senso orario e uno
+  // interno in senso antiorario, che lasciano il buco al centro.
+  if (count === 1) {
+    return [
+      `M 0 ${n(-layout.outer)}`,
+      `A ${n(layout.outer)} ${n(layout.outer)} 0 1 1 0 ${n(layout.outer)}`,
+      `A ${n(layout.outer)} ${n(layout.outer)} 0 1 1 0 ${n(-layout.outer)}`,
+      `M 0 ${n(-layout.inner)}`,
+      `A ${n(layout.inner)} ${n(layout.inner)} 0 1 0 0 ${n(layout.inner)}`,
+      `A ${n(layout.inner)} ${n(layout.inner)} 0 1 0 0 ${n(-layout.inner)}`,
+      "Z",
+    ].join(" ");
+  }
+
   const { start, end } = sectorBounds(index, count);
   const large = end - start > 180 ? 1 : 0;
   const at = (radius: number, degrees: number): WheelPoint => {
@@ -75,7 +93,6 @@ export function sectorPath(index: number, count: number, layout: WheelLayout): s
   const outerEnd = at(layout.outer, end);
   const innerEnd = at(layout.inner, end);
   const innerStart = at(layout.inner, start);
-  const n = (value: number) => value.toFixed(2);
   return [
     `M ${n(outerStart.x)} ${n(outerStart.y)}`,
     `A ${layout.outer} ${layout.outer} 0 ${large} 1 ${n(outerEnd.x)} ${n(outerEnd.y)}`,

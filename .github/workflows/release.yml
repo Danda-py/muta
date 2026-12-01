@@ -18,12 +18,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Due runner macOS: sharp porta il binario della macchina che
+          # costruisce, quindi arm64 e Intel vanno compilati a parte.
           - os: macos-latest
             platform: mac
+            label: mac-arm64
+          - os: macos-13
+            platform: mac
+            label: mac-x64
           - os: windows-latest
             platform: win
+            label: win-x64
           - os: ubuntu-latest
             platform: linux
+            label: linux-x64
 
     runs-on: ${{ matrix.os }}
 
@@ -82,7 +90,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: muta-${{ matrix.platform }}
+          name: muta-${{ matrix.label }}
           if-no-files-found: error
           path: |
             release/*.dmg

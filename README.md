@@ -19,7 +19,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 
 | OS | Package |
 |---|---|
-| macOS (Apple Silicon) | `.dmg` / `.zip` |
+| macOS (Apple Silicon & Intel) | `.dmg` / `.zip` |
 | Windows 10/11 (x64) | `.exe` installer or portable |
 | Linux (x64) | `.AppImage` / `.tar.gz` |
 

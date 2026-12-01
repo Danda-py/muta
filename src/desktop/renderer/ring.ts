@@ -438,7 +438,10 @@ function levelNodes(level: number): RingNode[] {
 /* ---------------------------------------------------------------- disegno */
 
 function pointFor(level: number, index: number, count: number): { x: number; y: number } {
-  const angle = ((index + 0.5) * (360 / count) * Math.PI) / 180;
+  // Con una sola voce l'etichetta va in alto: in basso sembrerebbe fuori
+  // dalla corona, e non c'è nessuno spicchio che la contenga.
+  const degrees = count === 1 ? 0 : (index + 0.5) * (360 / count);
+  const angle = (degrees * Math.PI) / 180;
   const radius = RINGS[level].label;
   return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius };
 }

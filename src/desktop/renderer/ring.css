@@ -16,8 +16,10 @@
 }
 
 :root {
-  --surface: rgba(28, 28, 30, 0.82);
-  --surface-deep: rgba(20, 20, 22, 0.9);
+  /* Più chiari del fondo tipico: una superficie scura su un desktop scuro
+     spariva, e la corona sembrava un buco invece di un anello. */
+  --surface: rgba(46, 46, 50, 0.9);
+  --surface-deep: rgba(34, 34, 38, 0.94);
   --ink: #f5f5f7;
   --dim: #98989d;
   --hairline: rgba(255, 255, 255, 0.09);
@@ -129,7 +131,9 @@ svg {
 
 .sector {
   fill: var(--surface);
-  stroke: rgba(0, 0, 0, 0.45);
+  /* Contorno chiaro, non nero: separa i settori e, quando la corona ne ha uno
+     solo, le dà comunque un profilo invece di farla sparire nel fondo. */
+  stroke: rgba(255, 255, 255, 0.13);
   stroke-width: 1;
   stroke-linejoin: round;
   opacity: 0;

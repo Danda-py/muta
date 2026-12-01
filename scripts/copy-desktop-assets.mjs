@@ -13,7 +13,7 @@ await mkdir(path.join(target, "renderer"), { recursive: true });
 for (const file of ["preload.cjs"]) {
   await cp(path.join(source, file), path.join(target, file));
 }
-for (const file of ["ring.html", "ring.css", "settings.html", "settings.css"]) {
+for (const file of ["ring.html", "ring.css", "settings.html", "settings.css", "glow.html", "glow.css"]) {
   await cp(path.join(source, "renderer", file), path.join(target, "renderer", file));
 }
 // Icona della barra di sistema: viaggia accanto al codice compilato, così in

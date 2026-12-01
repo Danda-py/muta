@@ -567,6 +567,7 @@ function registerIpc(): void {
         if (counts.skipped > 0) parts.push(`${counts.skipped} già presenti`);
         if (counts.failed > 0) parts.push(`${counts.failed} falliti`);
         notify(intentRecipes.find((recipe) => recipe.id === settings.intent)?.label ?? "Conversione finita", parts.join(" · "));
+        if (counts.failed === 0 && counts.done > 0) flashSuccess();
       });
 
       return reply({ started: payload.items.length });
@@ -829,6 +830,81 @@ function cursorInsideBounds(
     cursor.y >= bounds.y &&
     cursor.y <= bounds.y + bounds.height
   );
+}
+
+/* ---------------------------------------------------------- il segnale OK */
+
+/** Finestre del bordo di conferma: una per schermo, distrutte appena svaniscono. */
+let glowWindows: BrowserWindow[] = [];
+let glowTimer: NodeJS.Timeout | null = null;
+
+function dismissGlow(): void {
+  if (glowTimer) {
+    clearTimeout(glowTimer);
+    glowTimer = null;
+  }
+  for (const win of glowWindows) {
+    if (!win.isDestroyed()) win.destroy();
+  }
+  glowWindows = [];
+}
+
+/**
+ * «È andato tutto bene»: un bordo verde che si accende per un attimo attorno a
+ * ogni schermo e si spegne da solo. Non è una finestra normale — non prende il
+ * mouse (`setIgnoreMouseEvents`), non prende il fuoco, non compare nella barra
+ * delle applicazioni e vive meno di due secondi.
+ *
+ * Si accende solo quando il lavoro è finito senza fallimenti: un errore ha già
+ * la sua notifica, e non merita una festa.
+ */
+function flashSuccess(): void {
+  if (process.env.MUTA_GLOW === "0") return;
+  const debug = process.env.MUTA_GLOW_DEBUG === "1";
+  if (debug) console.log(`MUTA: bordo di conferma su ${screen.getAllDisplays().length} schermi`);
+  dismissGlow();
+
+  for (const display of screen.getAllDisplays()) {
+    const { x, y, width, height } = display.bounds;
+    const created = new BrowserWindow({
+      x,
+      y,
+      width,
+      height,
+      frame: false,
+      transparent: true,
+      backgroundColor: "#00000000",
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      focusable: false,
+      skipTaskbar: true,
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+      },
+    });
+
+    created.setIgnoreMouseEvents(true);
+    created.setAlwaysOnTop(true, "screen-saver");
+    created.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    created.once("ready-to-show", () => {
+      if (created.isDestroyed()) return;
+      created.showInactive();
+      if (debug) console.log("MUTA: bordo visibile");
+    });
+    created.webContents.on("did-fail-load", (_event, code, description) => {
+      if (debug) console.log(`MUTA: bordo non caricato (${code} ${description})`);
+    });
+    void created.loadFile(path.join(here, "renderer", "glow.html"));
+    glowWindows.push(created);
+  }
+
+  glowTimer = setTimeout(dismissGlow, 1750);
 }
 
 /** Durata di una dissolvenza: abbastanza per non lampeggiare, non per aspettare. */
@@ -1306,6 +1382,7 @@ async function convertWithRecipe(id: string): Promise<void> {
     if (counts.failed > 0) parts.push(`${counts.failed} falliti`);
     if (rejected > 0) parts.push(`${rejected} non coperti dalla ricetta`);
     notify(recipe.label, parts.join(" · "));
+    if (counts.failed === 0 && counts.done > 0) flashSuccess();
   });
 }
 
@@ -1342,6 +1419,9 @@ if (!app.requestSingleInstanceLock()) {
       showRing();
       startCursorFeed();
     }
+
+    // Prova del bordo di conferma senza dover convertire niente.
+    if (process.env.MUTA_GLOW_TEST === "1") flashSuccess();
 
     app.on("activate", () => {
       if (!activeShortcut) registerShortcut();

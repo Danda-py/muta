@@ -25,7 +25,7 @@ export const ENGINE_CATALOG = {
   image: {
     id: "image",
     label: "Immagini (sharp)",
-    input: ["png", "jpeg", "webp", "avif", "tiff", "gif", "svg"],
+    input: ["png", "jpeg", "webp", "avif", "tiff", "gif", "svg", "bmp", "ico"],
     output: ["png", "jpeg", "webp", "avif", "tiff", "gif", "bmp", "ico"],
   },
   data: {
@@ -44,7 +44,7 @@ export const ENGINE_CATALOG = {
     id: "ffmpeg",
     label: "Audio e video (FFmpeg)",
     input: ["mp3", "wav", "flac", "ogg", "m4a", "aac", "mp4", "webm", "mkv", "avi", "mov"],
-    output: ["mp3", "wav", "flac", "ogg", "m4a", "aac", "mp4", "webm", "mkv", "avi", "mov"],
+    output: ["mp3", "wav", "flac", "ogg", "m4a", "aac", "mp4", "webm", "mkv", "avi", "mov", "gif"],
     requires: "ffmpeg",
   },
 } satisfies Record<string, EngineMeta>;

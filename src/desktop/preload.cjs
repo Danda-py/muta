@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("muta", {
   archive: (payload) => ipcRenderer.invoke("muta:archive", payload),
   preview: (payload) => ipcRenderer.invoke("muta:preview", payload),
   ocr: (payload) => ipcRenderer.invoke("muta:ocr", payload),
+  ai: (payload) => ipcRenderer.invoke("muta:ai", payload),
   getSettings: () => ipcRenderer.invoke("muta:settings:get"),
   setSettings: (payload) => ipcRenderer.invoke("muta:settings:set", payload),
   // Electron 32+ non espone più File.path: il percorso si chiede qui.

@@ -6,7 +6,7 @@
 
 MUTA is a local file converter with a radial menu instead of a settings dialog. Drag a file onto the wheel, pick a family — Images, Documents, PDF, Data, Sheets, Archives, Audio & video — then an action, then the exact format. Or stop at the family and let an *intent* (“for the web”, “for print”, “archive”) decide format, quality and what metadata to strip.
 
-Everything runs on your machine: no account, no uploads, and no network request at startup.
+Everything runs on your machine: no account, no uploads, and no network request at startup. If you already run a local model (Ollama), MUTA can also summarize a document without it ever leaving the disk.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-6b7bd6.svg)
@@ -32,6 +32,8 @@ Grab them from the [releases page](../../releases). The betas are **not code-sig
 There is no main window. **The wheel is the window**: a frameless, always-on-top, transparent ring that you drop files onto.
 
 - **Three concentric rings, like gears.** Family → action → exact choice. Each step adds a ring around the previous one instead of replacing it, so the sector you were aiming at stays where it was: `Images → Resize → 800 px`, or `Documents → Convert → DOCX`.
+- **The rings open while you hold the file.** Hover a family for a moment and its actions appear around it; hover an action and the format ring follows. You drop once, on the last choice: no need to release the file to walk down the gears.
+- **Everything fades.** The wheel dissolves in when a drag starts and out when it ends; sectors and labels cross-fade between rings in 140–260 ms, with the system's reduced-motion setting respected.
 - **It appears when you start dragging a file.** No shortcut needed: pick a file up in Finder/Explorer and the wheel opens in place. It deliberately does *not* open under the cursor, so it can't steal the drop from the app you were dragging into; when the drag ends without a drop, it closes itself again.
 - **⌘⇧M / Ctrl+Shift+M** opens it under the cursor — the move for “drag, press, drop”. Press it again to move it, or close it when it's already under the pointer.
 - **Files wait in the hub.** Drop onto a sector to convert; drop in the middle to use your default intent. Multiple files, cancel one or all.
@@ -57,14 +59,17 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 
 | Family | Engine | Formats |
 |---|---|---|
-| Images | sharp (libvips) + own BMP/ICO encoders | PNG, JPEG, WebP, AVIF, TIFF, GIF, BMP, ICO |
+| Images | sharp (libvips) + own BMP/ICO codecs | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
 | Documents | pdfkit · docx · mammoth · unpdf | PDF, DOCX, MD, TXT |
 | Data | own parsers + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Spreadsheets | own ZIP reader and XML parser + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |
 | PDF operations | pdf-lib · unpdf · PDF.js + native canvas · Ghostscript (optional) | compress, extract text, PDF/A-2b, merge, pages → PNG |
 | Archives | own ZIP and TAR writers (zlib, CRC32, ustar) | create/extract ZIP, TAR, TGZ, CBZ; gzip |
-| Audio & video | system FFmpeg, if installed | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV |
+| Audio & video | system FFmpeg, if installed | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV, GIF (12 fps, 480 px) |
 | OCR | Vision on macOS (no binary) · Tesseract elsewhere | images and scanned PDFs → `.txt` |
+| Local AI (optional) | Ollama on `127.0.0.1`, if running | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
+
+Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), ODT, 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg but **not transcribed**: there is no Whisper, so no offline TXT/SRT.
 
 No LibreOffice, no Pandoc, no headless browser: `npm install` and it works the same on all three systems. Quick tools (resize, crop, rotate, blur, merge PDF) live in the wheel's back face and in the CLI.
 
@@ -81,6 +86,7 @@ muta convert verbale.md --to docx
 muta pdf compress contratto.pdf
 muta pdf pages scansione.pdf              # one PNG per page
 muta ocr scansione.pdf
+muta ai verbale.pdf                       # local model, if Ollama is running
 muta archive zip foto.png nota.md
 muta sheets vendite.xlsx --to csv
 muta watch ~/Scansioni --intent archive --out ~/Archivio
@@ -96,6 +102,7 @@ Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are 
 - Output is written to a temporary file and renamed into place, so you never get half a file.
 - The input is only ever read.
 - EXIF/GPS are removed by default; you can keep metadata per recipe.
+- The optional summary runs on a model on your machine (Ollama at `127.0.0.1`); `MUTA_AI_URL` and `MUTA_AI_MODEL` change which one.
 
 ## Build from source
 

@@ -2,14 +2,28 @@
  * La finestra è la ruota. Il disegno deve dire una cosa sola: «lascia qui un
  * file e scegli dove deve andare».
  *
- * Il centro è l'unica cosa visibile a riposo; i settori arrivano a cascata,
- * ognuno con la pastiglia del formato nel colore della sua famiglia. Il colore
- * non è decorazione: dice subito se stai per produrre un'immagine, un PDF o un
- * archivio, e resta lo stesso su ogni faccia.
+ * Materiali, non decorazioni: superfici scure e translucide, bordi da mezzo
+ * pixel, un solo accento caldo. Il colore di famiglia resta funzionale — dice
+ * subito se stai per produrre un'immagine, un PDF o un archivio — ma è
+ * smorzato, come le tinte di sistema: si legge la sigla prima del colore.
+ *
+ * Tutto entra e esce con una dissolvenza breve (140–260 ms) e una curva che
+ * rallenta alla fine: nessun elemento compare di scatto.
  */
 
 * {
   box-sizing: border-box;
+}
+
+:root {
+  --surface: rgba(28, 28, 30, 0.82);
+  --surface-deep: rgba(20, 20, 22, 0.9);
+  --ink: #f5f5f7;
+  --dim: #98989d;
+  --hairline: rgba(255, 255, 255, 0.09);
+  --accent: #ff9f0a;
+  --tone: #c7c7cc;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html,
@@ -20,50 +34,50 @@ body {
   overflow: hidden;
   -webkit-user-select: none;
   user-select: none;
-  font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  color: #f6efe6;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
   cursor: default;
+  -webkit-font-smoothing: antialiased;
 }
 
-:root {
-  --amber: #eda63f;
-  --tone: #cbbfae;
-  --ink: #f8f1e6;
-  --dim: #b5a89a;
-}
-
-/* Presa per spostare la ruota: tre punti, non una barra. */
+/* Presa per spostare la ruota: una capsula, non una barra. */
 #grip {
   position: fixed;
   left: 50%;
-  top: 4px;
-  width: 30px;
-  height: 14px;
-  margin-left: -15px;
+  top: 5px;
+  width: 34px;
+  height: 15px;
+  margin-left: -17px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  border-radius: 7px;
-  background: rgba(22, 19, 17, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(28, 28, 30, 0.55);
   -webkit-app-region: drag;
   cursor: grab;
-  transition: background 140ms ease;
+  transition: background 160ms var(--ease);
 }
 
 #grip::before,
-#grip::after,
+#grip::after {
+  display: none;
+}
+
 #grip i {
-  content: "";
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.34);
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  transition: background 160ms var(--ease);
 }
 
 #grip:hover {
-  background: rgba(22, 19, 17, 0.8);
+  background: rgba(28, 28, 30, 0.8);
+}
+
+#grip:hover i {
+  background: rgba(255, 255, 255, 0.42);
 }
 
 #stage {
@@ -73,6 +87,18 @@ body {
   width: 380px;
   height: 380px;
   margin: -190px 0 0 -190px;
+}
+
+/* La ruota entra come una finestra che si apre, non come un disegno che parte. */
+body[data-state="open"] #stage {
+  animation: stage-in 260ms var(--ease);
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
 }
 
 svg {
@@ -86,10 +112,9 @@ svg {
 /* Traccia: quello che c'è anche quando non c'è niente da scegliere. */
 .halo {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.13);
-  stroke-width: 1;
-  stroke-dasharray: 2 9;
-  transition: stroke 160ms ease;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 0.5;
+  transition: stroke 220ms var(--ease);
 }
 
 /* --- settori -------------------------------------------------------------- */
@@ -97,44 +122,52 @@ svg {
 /* Il bordo di ogni corona: separa le marce senza disegnare cerchi pieni. */
 .rim {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.07);
-  stroke-width: 1;
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 0.5;
   pointer-events: none;
 }
 
 .sector {
-  fill: rgba(26, 22, 19, 0.93);
-  stroke: rgba(8, 6, 5, 0.85);
-  stroke-width: 2;
+  fill: var(--surface);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1;
   stroke-linejoin: round;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
   transition:
-    opacity 140ms ease,
-    fill 120ms ease,
-    stroke 120ms ease,
-    transform 120ms ease;
-  animation: crown 220ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    opacity 180ms var(--ease),
+    fill 160ms var(--ease),
+    stroke 160ms var(--ease),
+    transform 220ms var(--ease);
+  animation: crown 260ms var(--ease) backwards;
 }
 
 /* Il settore scelto prende il colore della famiglia: il formato si legge
    nel colore prima che nella parola. */
 .sector.on {
   fill: var(--tone);
-  stroke: rgba(255, 255, 255, 0.5);
-  stroke-width: 1.5;
-  transform: scale(1.014);
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+  transform: scale(1.012);
+}
+
+/* Sostando con il file in mano il settore si accende: la corona sta per
+   aprirsi da sola, e il gesto deve avere una risposta prima del tempo. */
+.sector.hold {
+  fill: color-mix(in srgb, var(--tone) 34%, var(--surface-deep));
+  stroke: color-mix(in srgb, var(--tone) 55%, transparent);
 }
 
 /* Disponibile = opacità piena; «serve Ghostscript» resta visibile ma smorto. */
 .sector.off {
-  fill: rgba(20, 18, 16, 0.72);
+  fill: rgba(24, 24, 26, 0.62);
 }
 
 @keyframes crown {
   from {
-    transform: scale(0.9);
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
@@ -157,9 +190,9 @@ svg {
   text-align: center;
   opacity: 0;
   transition:
-    opacity 140ms ease,
-    color 100ms ease;
-  animation: crown-label 220ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    opacity 180ms var(--ease),
+    color 120ms var(--ease);
+  animation: crown-label 260ms var(--ease) backwards;
 }
 
 /* Un formato: la pastiglia cresce e diventa la tessera del settore. */
@@ -167,18 +200,17 @@ svg {
   min-width: 44px;
   height: 22px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 9.5px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .slot .name {
   font-size: 10px;
-  font-weight: 550;
-  line-height: 1.15;
-  letter-spacing: 0.005em;
-  color: #e7dccd;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: rgba(245, 245, 247, 0.9);
   white-space: nowrap;
 }
 
@@ -193,38 +225,38 @@ svg {
   padding: 0 5px;
   border-radius: 4px;
   font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--tone);
-  background: rgba(9, 7, 6, 0.8);
-  border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent);
+  background: color-mix(in srgb, var(--tone) 16%, rgba(10, 10, 12, 0.72));
+  border: 0.5px solid color-mix(in srgb, var(--tone) 34%, transparent);
   transition:
-    background 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
+    background 140ms var(--ease),
+    color 140ms var(--ease),
+    border-color 140ms var(--ease);
 }
 
 .slot.on .name {
-  color: #1b1206;
-  font-weight: 700;
-  text-shadow: none;
+  color: #191919;
+  font-weight: 600;
 }
 
 .slot.on .badge {
   color: var(--tone);
-  background: rgba(20, 14, 6, 0.88);
-  border-color: rgba(20, 14, 6, 0.4);
+  background: rgba(20, 20, 22, 0.86);
+  border-color: rgba(20, 20, 22, 0.4);
 }
 
 .slot.off .badge {
-  color: color-mix(in srgb, var(--tone) 55%, #6d6358);
-  border-color: rgba(255, 255, 255, 0.08);
+  color: color-mix(in srgb, var(--tone) 50%, var(--dim));
+  border-color: rgba(255, 255, 255, 0.07);
 }
 
 @keyframes crown-label {
   from {
-    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
   }
 }
 
@@ -248,36 +280,37 @@ svg {
   padding: 0 12px;
   text-align: center;
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(62, 52, 43, 0.97) 0%, rgba(20, 18, 16, 0.98) 62%),
-    #171412;
+    linear-gradient(180deg, rgba(58, 58, 62, 0.96) 0%, rgba(28, 28, 30, 0.98) 58%),
+    #1c1c1e;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 12px 30px rgba(0, 0, 0, 0.5);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.45);
   transition:
-    transform 140ms ease,
-    box-shadow 140ms ease;
+    transform 200ms var(--ease),
+    box-shadow 200ms var(--ease);
 }
 
 #hub:hover {
   transform: scale(1.02);
 }
 
-#hub:hover b {
-  color: var(--amber);
+#hub b {
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  color: var(--ink);
+  transition: color 160ms var(--ease);
 }
 
-#hub b {
-  font-size: 11.5px;
-  letter-spacing: 0.2em;
-  font-weight: 700;
-  color: var(--ink);
+#hub:hover b {
+  color: var(--accent);
 }
 
 #hub span {
-  max-width: 100px;
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
+  max-width: 96px;
+  font-size: 9px;
+  letter-spacing: -0.005em;
   line-height: 1.25;
   color: var(--dim);
   text-wrap: balance;
@@ -287,7 +320,7 @@ svg {
 #hub-face {
   display: flex;
   gap: 4px;
-  margin-bottom: 1px;
+  margin-bottom: 2px;
   max-width: none;
 }
 
@@ -296,24 +329,24 @@ svg {
   height: 4px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.22);
-  transition: background 140ms ease;
+  transition: background 180ms var(--ease);
 }
 
 body[data-mode="front"] #hub-face i:first-child,
 body[data-mode="family"] #hub-face i:first-child,
 body[data-mode="tools"] #hub-face i:last-child {
-  background: var(--amber);
+  background: var(--accent);
 }
 
 #arc {
   fill: none;
-  stroke: var(--amber);
-  stroke-width: 3;
+  stroke: var(--accent);
+  stroke-width: 2.5;
   stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: 190px 190px;
   opacity: 0;
-  transition: opacity 140ms ease;
+  transition: opacity 180ms var(--ease);
 }
 
 /* --- anteprima (Spazio) --------------------------------------------------- */
@@ -326,13 +359,13 @@ body[data-mode="tools"] #hub-face i:last-child {
   flex-direction: column;
   gap: 6px;
   padding: 12px 12px 9px;
-  border-radius: 18px;
-  background: rgba(16, 14, 12, 0.97);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(38, 38, 41, 0.98), rgba(20, 20, 22, 0.99));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
     0 18px 40px rgba(0, 0, 0, 0.55);
-  animation: peek-in 140ms ease-out;
+  animation: peek-in 200ms var(--ease);
   cursor: default;
 }
 
@@ -343,7 +376,7 @@ body[data-mode="tools"] #hub-face i:last-child {
 @keyframes peek-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
 }
 
@@ -356,9 +389,9 @@ body[data-mode="tools"] #hub-face i:last-child {
 }
 
 #peek-name {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--ink);
   max-width: 190px;
   overflow: hidden;
@@ -367,8 +400,7 @@ body[data-mode="tools"] #hub-face i:last-child {
 }
 
 #peek-detail {
-  font-size: 8px;
-  letter-spacing: 0.04em;
+  font-size: 8.5px;
   color: var(--dim);
   white-space: nowrap;
 }
@@ -379,16 +411,16 @@ body[data-mode="tools"] #hub-face i:last-child {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
 }
 
 #peek-body img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 #peek-body pre {
@@ -400,15 +432,15 @@ body[data-mode="tools"] #hub-face i:last-child {
   font-family: "SF Mono", ui-monospace, monospace;
   font-size: 8px;
   line-height: 1.5;
-  color: #d9cdbe;
+  color: #d8d8dc;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .peek-badge {
   font-size: 20px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--tone);
 }
 
@@ -416,23 +448,22 @@ body[data-mode="tools"] #hub-face i:last-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 7.5px;
-  letter-spacing: 0.06em;
-  color: #8f8478;
+  font-size: 8px;
+  color: #8e8e93;
 }
 
 #peek kbd {
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: 4px;
   font: inherit;
-  color: #cfc2ac;
-  background: rgba(255, 255, 255, 0.07);
+  color: #d1d1d6;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Dietro l'anteprima la ruota si spegne: c'è una cosa sola da guardare. */
 body[data-peek="on"] #stage {
-  opacity: 0.12;
-  transition: opacity 120ms ease;
+  opacity: 0.1;
+  transition: opacity 160ms var(--ease);
 }
 
 /* Le corone già scelte restano al loro posto ma si smorzano: il fuoco è
@@ -440,7 +471,7 @@ body[data-peek="on"] #stage {
 body[data-depth="1"] .sector[data-level="0"],
 body[data-depth="2"] .sector[data-level="0"],
 body[data-depth="2"] .sector[data-level="1"] {
-  opacity: 0.42;
+  opacity: 0.34;
 }
 
 body[data-depth="1"] .sector[data-level="0"].on,
@@ -452,7 +483,7 @@ body[data-depth="2"] .sector[data-level="1"].on {
 body[data-depth="1"] .slot[data-level="0"],
 body[data-depth="2"] .slot[data-level="0"],
 body[data-depth="2"] .slot[data-level="1"] {
-  opacity: 0.7;
+  opacity: 0.55;
 }
 
 body[data-depth="1"] .slot[data-level="0"].on,
@@ -496,17 +527,17 @@ body[data-state="busy"] .slot {
 }
 
 body[data-state="open"] .halo {
-  stroke: rgba(255, 255, 255, 0.22);
+  stroke: rgba(255, 255, 255, 0.18);
 }
 
 body[data-state="busy"] .sector {
-  opacity: 0.5;
-  fill: rgba(24, 21, 19, 0.82);
+  opacity: 0.42;
+  fill: var(--surface-deep);
 }
 
 body[data-state="busy"] .slot {
-  color: #9c8f81;
-  opacity: 0.7;
+  color: #9c9ca1;
+  opacity: 0.6;
 }
 
 body[data-state="busy"] #arc,
@@ -516,21 +547,21 @@ body[data-state="done"] #arc {
 
 body[data-state="busy"] #hub b {
   font-size: 19px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
 body[data-state="done"] #hub b {
   font-size: 22px;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 body[data-state="done"] .sector {
-  opacity: 0.16;
+  opacity: 0.12;
 }
 
 body[data-state="done"] .slot {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 
 /* Con file già in attesa, o con una faccia aperta, i settori si vedono
@@ -538,7 +569,7 @@ body[data-state="done"] .slot {
 body[data-state="pending"] .sector,
 body[data-mode="family"] .sector,
 body[data-mode="tools"][data-state="idle"] .sector {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 body[data-state="pending"] .slot,
@@ -549,14 +580,14 @@ body[data-mode="tools"][data-state="idle"] .slot {
 
 body[data-mode="family"] .sector.off,
 body[data-state="pending"] .sector.off {
-  opacity: 0.24;
+  opacity: 0.2;
 }
 
 /* Navigazione da tastiera: il fuoco deve vedersi anche a riposo, dove i
    settori sono per il mouse invisibili. */
 body[data-keyboard="on"][data-state="idle"] .sector,
 body[data-keyboard="on"][data-state="pending"] .sector {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 body[data-keyboard="on"][data-state="idle"] .sector.on,
@@ -570,25 +601,24 @@ body[data-keyboard="on"][data-state="pending"] .slot {
 }
 
 body[data-keyboard="on"] .slot.on .name {
-  color: #1b1206;
+  color: #191919;
 }
 
 body[data-state="pending"] .halo {
-  stroke: rgba(237, 166, 63, 0.42);
-  stroke-dasharray: 2 6;
+  stroke: color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
 body[data-state="pending"] #hub {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 0 1px rgba(237, 166, 63, 0.35),
-    0 12px 30px rgba(0, 0, 0, 0.5);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
 /* A riposo il centro respira appena: è un invito, non un'allerta. */
 @media (prefers-reduced-motion: no-preference) {
   body[data-state="idle"] #hub {
-    animation: breathe 3.6s ease-in-out infinite;
+    animation: breathe 4.2s ease-in-out infinite;
   }
 }
 
@@ -596,14 +626,24 @@ body[data-state="pending"] #hub {
   0%,
   100% {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.11),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-      0 12px 30px rgba(0, 0, 0, 0.5);
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+      0 10px 26px rgba(0, 0, 0, 0.45);
   }
   50% {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.15),
-      inset 0 0 0 1px rgba(237, 166, 63, 0.22),
-      0 14px 34px rgba(0, 0, 0, 0.55);
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.2),
+      inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 20%, transparent),
+      0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Chi chiede meno movimento non deve vedere nessuna dissolvenza. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
   }
 }

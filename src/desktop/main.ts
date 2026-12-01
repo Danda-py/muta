@@ -20,6 +20,7 @@ import { ENGINE_CATALOG, availableTargets } from "../core/engines/catalog.js";
 import { findBinary } from "../core/engines/binary.js";
 import { ARCHIVE_OP_LABELS, runArchiveOp, type ArchiveOp } from "../core/archives.js";
 import { PDF_OP_LABELS, pdfOpAvailable, runPdfOp, type PdfOp } from "../core/pdf.js";
+import { AI_HINT, AI_LABEL, localModel, runAiOp } from "../core/ai.js";
 import { OCR_LABEL, ocrEngine, runOcr } from "../core/ocr.js";
 import { previewFile } from "../core/preview.js";
 import { exportSheet, type SheetTarget } from "../core/sheets.js";
@@ -75,6 +76,8 @@ if (process.env.MUTA_GPU !== "1") {
 
 /** La ruota: l'unica finestra dell'app. */
 let ring: BrowserWindow | null = null;
+/** Vero mentre la ruota sta sparendo in dissolvenza. */
+let ringClosing = false;
 /** La combinazione presa davvero, che può non essere quella preferita. */
 let activeShortcut: string | null = null;
 let shortcutWarned = false;
@@ -198,6 +201,9 @@ async function ringFamilies(): Promise<
   const ghostscript = await findBinary("gs");
   const pages = await pdfOpAvailable("pages");
   const ocr = Boolean(await ocrEngine());
+  // Un modello locale è opzionale come FFmpeg: se non c'è, la voce resta
+  // visibile e dice cosa avviare, invece di sparire senza spiegazione.
+  const model = await localModel();
 
   return [
     {
@@ -241,7 +247,15 @@ async function ringFamilies(): Promise<
     {
       id: "document",
       label: "Documenti",
-      actions: [convertAction(ENGINE_CATALOG.document.output)],
+      actions: [
+        convertAction(ENGINE_CATALOG.document.output),
+        {
+          id: "ai",
+          label: AI_LABEL,
+          available: Boolean(model),
+          note: model ? `${AI_HINT} · ${model}` : "serve Ollama (ollama serve)",
+        },
+      ],
     },
     {
       id: "pdf",
@@ -418,6 +432,21 @@ function registerIpc(): void {
         outputs.length === 1 ? path.basename(outputs[0]) : `${outputs.length} file`,
       );
       return reply({ outputs });
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+  ipcMain.handle("muta:ai", async (_event, payload: { items: string[]; outDir?: string }) => {
+    try {
+      const outcome = await runAiOp("summarize", payload.items, payload.outDir);
+      notify(
+        AI_LABEL,
+        outcome.outputs.length > 0
+          ? outcome.outputs.map((file) => path.basename(file)).join(", ")
+          : (outcome.note ?? "niente da fare"),
+      );
+      return reply(outcome);
     } catch (error) {
       return failure(error);
     }
@@ -668,10 +697,14 @@ function createRing(): BrowserWindow {
 
   created.setAlwaysOnTop(true, "floating");
   created.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // La prima pagina visibile non deve lampeggiare: si entra in dissolvenza.
+  if (process.platform !== "linux") created.setOpacity(0);
   // La ruota può essere chiusa prima che la pagina sia pronta — un drag molto
   // breve la apre e la richiude — e una finestra distrutta non si mostra.
   created.once("ready-to-show", () => {
-    if (!created.isDestroyed()) created.showInactive();
+    if (created.isDestroyed()) return;
+    created.showInactive();
+    fadeTo(created, 1);
   });
 
   created.on("moved", () => {
@@ -713,8 +746,63 @@ function ringPositionAtCursor(): { x: number; y: number } {
   };
 }
 
+/** Durata di una dissolvenza: abbastanza per non lampeggiare, non per aspettare. */
+const FADE_MS = 140;
+let fadeTimer: NodeJS.Timeout | null = null;
+
+function stopFades(): void {
+  if (fadeTimer) {
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+  }
+}
+
+/**
+ * Opacità della finestra in dissolvenza. Le finestre trasparenti di Linux non
+ * supportano `setOpacity`: lì la ruota compare e sparisce di colpo, come
+ * prima, invece di non comparire affatto.
+ */
+function fadeTo(win: BrowserWindow, target: number, done?: () => void): void {
+  if (win.isDestroyed()) return;
+  if (process.platform === "linux") {
+    done?.();
+    return;
+  }
+
+  stopFades();
+  const from = win.getOpacity();
+  if (from === target) {
+    done?.();
+    return;
+  }
+
+  const began = Date.now();
+  fadeTimer = setInterval(() => {
+    if (win.isDestroyed()) {
+      stopFades();
+      return;
+    }
+    const t = Math.min(1, (Date.now() - began) / FADE_MS);
+    // Curva in uscita: arriva piano, come una finestra che si posa.
+    const eased = 1 - (1 - t) ** 3;
+    try {
+      win.setOpacity(from + (target - from) * eased);
+    } catch {
+      // Piattaforma senza opacità: la finestra resta com'è.
+    }
+    if (t >= 1) {
+      stopFades();
+      done?.();
+    }
+  }, 12);
+}
+
 function showRing(focus = false, atCursor = false): void {
   const existing = ring && !ring.isDestroyed() ? ring : null;
+  // Una ruota che stava sparendo torna: la dissolvenza in uscita si annulla e
+  // la finestra non viene distrutta sotto il nuovo trascinamento.
+  stopFades();
+  ringClosing = false;
   const created = existing ?? createRing();
 
   if (atCursor) {
@@ -726,7 +814,10 @@ function showRing(focus = false, atCursor = false): void {
   // Senza fuoco la ruota non riceve i tasti: la si mostra senza attivarla,
   // così un trascinamento non porta in primo piano una finestra vuota.
   if (!focus) {
-    if (existing) created.showInactive();
+    if (existing) {
+      created.showInactive();
+      fadeTo(created, 1);
+    }
     return; // una finestra nuova si mostra da sola su `ready-to-show`
   }
 
@@ -737,6 +828,7 @@ function showRing(focus = false, atCursor = false): void {
     if (created.isDestroyed()) return;
     created.show();
     created.focus();
+    fadeTo(created, 1);
   };
   if (existing) activate();
   else created.once("ready-to-show", activate);
@@ -749,8 +841,19 @@ function showRing(focus = false, atCursor = false): void {
  */
 function hideRing(): void {
   if (!ring || ring.isDestroyed()) return;
-  ring.destroy();
-  ring = null;
+  const target = ring;
+  stopFades();
+  if (process.platform === "linux") {
+    target.destroy();
+    ring = null;
+    return;
+  }
+  ringClosing = true;
+  fadeTo(target, 0, () => {
+    if (ring === target) ring = null;
+    ringClosing = false;
+    if (!target.isDestroyed()) target.destroy();
+  });
 }
 
 /**
@@ -776,7 +879,9 @@ function startDragWatch(): void {
         clearTimeout(dragHideTimer);
         dragHideTimer = null;
       }
-      if (running || ringVisible() || stored.always === true) return;
+      // Una ruota che si sta chiudendo non conta come aperta: il nuovo
+      // trascinamento la riprende invece di restare senza ruota.
+      if (running || (ringVisible() && !ringClosing) || stored.always === true) return;
       dragOpenedAt = Date.now();
       showRing();
     },

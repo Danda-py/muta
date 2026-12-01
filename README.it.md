@@ -66,6 +66,9 @@ npm run cli -- archive untar sorgente.tar
 npm run cli -- sheets vendite.xlsx --to csv
 npm run cli -- sheets vendite.ods --to pdf
 
+# riassunto con un modello locale (Ollama)
+npm run cli -- ai verbale.pdf
+
 # sorveglia una cartella e converti ciò che arriva
 npm run cli -- watch ~/Scansioni --intent archive --out ~/Archivio
 
@@ -88,6 +91,8 @@ MUTA non ha una finestra con dentro un'interfaccia: **la ruota è la finestra**.
 La ruota è una vista sul core, non una seconda implementazione: il processo principale chiama `planRoute` e `convertFile` e manda al renderer solo dati serializzabili. Il renderer non vede né Node né il filesystem.
 
 - **Tre corone concentriche, come le marce di un cambio.** La prima dice la **famiglia** (Immagini, Documenti, PDF, Dati, Fogli, Archivi, Audio e video), la seconda l'**azione** (Converti, Ridimensiona, Ritaglia, Ruota, Sfoca, Comprimi…), la terza la **scelta precisa** (il formato, la misura, l'angolo). Ogni passo *aggiunge un anello* attorno ai precedenti e non li sostituisce: il settore che stavi puntando resta dov'era. Esempio: `Immagini → Ridimensiona → 800 px`, oppure `Documenti → Converti → DOCX`.
+- **Le corone si aprono con il file ancora in mano.** Ti fermi un attimo su una famiglia e le sue azioni compaiono attorno; ti fermi su un'azione e arriva la corona dei formati. Si rilascia una volta sola, sulla scelta finale: non serve lasciare il file per scendere di marcia.
+- **Tutto entra ed esce in dissolvenza.** La ruota compare sfumando quando parte un trascinamento e sparisce così quando finisce; settori ed etichette fanno una dissolvenza incrociata tra le corone in 140–260 ms, rispettando l'impostazione di sistema «riduci il movimento».
 - **Il retro** (un clic sull'hub) è la faccia degli strumenti rapidi che non dipendono dalla famiglia: Ridimensiona, Ritaglia, Ruota, Sfoca, Unisci PDF, OCR.
 - **Da tastiera**: `←`/`→` (o `Tab`/`⇧Tab`) spostano il fuoco sull'anello più esterno, `Invio` o `↓` entrano nella scelta puntata, `↑` torna di una corona, `Esc` toglie l'anello più esterno e infine chiude. `Home`/`End` vanno al primo e all'ultimo, le cifre `1`…`9` saltano al settore *n*. Il fuoco da tastiera accende i settori anche a riposo, dove il mouse li tiene spenti; appena muovi il mouse torna il comando del puntatore.
 - **I file restano in attesa**: mentre un file è in volo la corona non si apre sotto il puntatore (i settori si sposterebbero proprio dove stai mirando); si apre al rilascio, e i file passano da una corona all'altra senza ritrascinarli. L'hub lo dice: «2 file in attesa · clicca».
@@ -141,14 +146,17 @@ Misure su macOS Intel (Electron 45): RSS di tutta la gerarchia di processi, medi
 
 | Famiglia | Motore | Formati |
 |---|---|---|
-| Immagini | sharp (libvips, precompilato per i tre OS) + encoder BMP/ICO propri | PNG, JPEG, WebP, AVIF, TIFF, GIF, BMP, ICO |
+| Immagini | sharp (libvips, precompilato per i tre OS) + codec BMP/ICO propri | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
 | Documenti | pdfkit · docx · mammoth · unpdf (JavaScript puro) | PDF, DOCX, MD, TXT |
 | Dati | parser proprio + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Fogli di calcolo | lettore ZIP e parser XML propri + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |
 | Operazioni PDF | pdf-lib · unpdf · PDF.js con canvas nativo · Ghostscript (opzionale) | Comprimi, Estrai testo, PDF/A-2b, Unisci, Pagine in PNG |
 | Archivi | ZIP e TAR scritti in casa (zlib, CRC32, ustar) | Crea/Estrai ZIP, TAR, TGZ, CBZ; comprimi/apri GZ |
-| Audio e video | FFmpeg di sistema (se installato) | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV; estrai audio |
+| Audio e video | FFmpeg di sistema (se installato) | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV, GIF (12 fps, 480 px); estrai audio |
 | OCR | Vision di macOS (nessun binario) · Tesseract altrove se installato | immagini e PDF scansionati → `.txt` |
+| AI locale (opzionale) | Ollama su `127.0.0.1`, se in esecuzione | riassunto di PDF, DOCX, MD, TXT → `<nome>.riassunto.md` |
+
+Ingresso e uscita non sono la stessa lista. sharp legge PNG, JPEG, WebP, AVIF, TIFF, GIF e SVG e scrive quelli più comuni; BMP e ICO sono letti e scritti da codec propri di MUTA (bitmap non compressi a 24/32 bit, ICO con dentro un PNG o un DIB). XLS (il vecchio formato binario), ODT, 7z, RAR e i formati 3D/vettoriali (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) **non sono supportati**: servono un decoder o un motore che MUTA non include. Audio e video si convertono con FFmpeg ma **non si trascrivono**: non c'è Whisper, quindi niente TXT/SRT offline.
 
 Nessun motore documento richiede LibreOffice, Pandoc o un browser headless: funziona identico sui tre sistemi operativi appena dopo `npm install`.
 
@@ -339,7 +347,7 @@ FLIP (v1.0.1, GPL-3.0-only, Windows x64) è il riferimento: trascini un file da 
 **Manca, in ordine di importanza**
 
 1. **Wayland**: la ruota che compare da sola funziona su macOS e Windows e su Linux X11; un compositor Wayland non permette a un'app di sapere che un'altra ha cominciato un trascinamento. Lì resta il gesto «trascina, premi il tasto, rilascia».
-2. Rimozione sfondo e trascrizione locale (Whisper) con uscita TXT/SRT: servono modelli da scaricare a parte.
+2. Rimozione sfondo e trascrizione locale (Whisper) con uscita TXT/SRT: il riassunto con un modello locale c'è già (Ollama), per la trascrizione servono modelli audio da scaricare a parte.
 3. PDF/A-2b con un validatore vero: Ghostscript la produce, ma senza verifica la conformità non si dichiara.
 4. Archivi 7z e RAR, e 3D/vettoriale (OBJ, FBX, STL, PLY, GLB, 3MF, DAE, DXF). ZIP, TAR, TGZ, CBZ e GZ ci sono.
 5. XLS (binario) e ODT; XLSM e XLTX sono già letti come XLSX.

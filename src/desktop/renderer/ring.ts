@@ -109,6 +109,7 @@ interface MutaApi {
   pdf(payload: { op: string; items: string[] }): Promise<Reply<JobReply>>;
   archive(payload: { op: string; items: string[] }): Promise<Reply<JobReply>>;
   ocr(payload: { items: string[] }): Promise<Reply<JobReply>>;
+  ai(payload: { items: string[] }): Promise<Reply<JobReply>>;
   preview(payload: { path: string }): Promise<Reply<PreviewData>>;
   pathForFile(file: File): string;
   dropped(): void;
@@ -173,6 +174,16 @@ let keyboard = false;
 let peekAt: number | null = null;
 /** Vero mentre un file è in volo: la corona non deve cambiare sotto il file. */
 let dragging = false;
+
+/**
+ * Quanto un file deve restare sopra un settore che ha una sotto-corona prima
+ * che questa si apra da sola, senza rilasciare. Sotto i 300 ms si apre per
+ * sbaglio, sopra i 550 sembra che non succeda niente: 420 è il punto in cui
+ * il gesto si sente come un passo e non come un'attesa.
+ */
+const DWELL_MS = 260;
+let dwellTimer: number | null = null;
+let dwellKey = "";
 
 interface DrawnSector {
   level: number;
@@ -289,6 +300,7 @@ const ACTION_HINTS: Record<string, string> = {
   gz: "un file solo",
   ungz: "il file originale",
   audio: "solo la traccia audio",
+  ai: "modello locale",
 };
 
 const ACTION_BADGE: Record<string, string> = {
@@ -312,6 +324,7 @@ const ACTION_BADGE: Record<string, string> = {
   gz: "GZ",
   ungz: "GZ",
   audio: "♪",
+  ai: "AI",
 };
 
 /**
@@ -538,6 +551,56 @@ function focusOn(level: number, index: number): void {
   paint();
 }
 
+/* ------------------------------------------------ aprire senza rilasciare */
+
+/** Accende il settore su cui il file sta sostando mentre si aspetta. */
+function markHold(key: string | null): void {
+  for (const sector of sectors) {
+    sector.path.classList.toggle("hold", key === `${sector.level}:${sector.index}`);
+  }
+}
+
+function clearDwell(): void {
+  if (dwellTimer !== null) {
+    window.clearTimeout(dwellTimer);
+    dwellTimer = null;
+  }
+  dwellKey = "";
+  markHold(null);
+}
+
+/**
+ * Sostare su un settore che ha figli apre la corona successiva: è il gesto
+ * «scendo di marcia», e funziona solo sull'anello più esterno, quello che stai
+ * scegliendo adesso. Il file resta in mano per tutta la durata del gesto: non
+ * si rilascia niente finché non si è arrivati al formato.
+ */
+function holdToOpen(level: number, index: number): void {
+  if (busy || level !== stack.length) return;
+  const node = levelNodes(level)[index];
+  if (!node || node.disabled || !node.children?.length) return;
+
+  const key = `${level}:${index}`;
+  if (key === dwellKey) return;
+
+  clearDwell();
+  dwellKey = key;
+  markHold(key);
+
+  dwellTimer = window.setTimeout(() => {
+    dwellTimer = null;
+    dwellKey = "";
+    markHold(null);
+    if (busy) return;
+    // Il settore va riletto: nel frattempo la ruota può essere cambiata.
+    const waiting = levelNodes(stack.length)[index];
+    if (!waiting || waiting.disabled || !waiting.children?.length) return;
+    stack.push(waiting);
+    hovered = null;
+    render();
+  }, DWELL_MS);
+}
+
 /* ------------------------------------------------------------- le scelte */
 
 function choose(level: number, index: number): void {
@@ -580,6 +643,9 @@ async function performOption(
   if (action.id === "convert" || action.id === "audio") {
     if (family.id === "sheets") return convertSheet(option.id, paths);
     return convertTo(option.id, paths);
+  }
+  if (action.id === "ai") {
+    return execute("Riassumi", () => api.ai({ items: paths }));
   }
   if (action.id === "create" || action.id === "extract") {
     return execute(`${action.label} ${option.label}`, () =>
@@ -829,8 +895,11 @@ function onDrag(event: DragEvent): void {
     setState("open");
   }
   const hit = hitTest({ x: event.clientX, y: event.clientY });
-  if (hit) focusOn(hit.level, hit.index);
-  else {
+  if (hit) {
+    focusOn(hit.level, hit.index);
+    holdToOpen(hit.level, hit.index);
+  } else {
+    clearDwell();
     hovered = null;
     paint();
   }
@@ -839,6 +908,7 @@ function onDrag(event: DragEvent): void {
 async function onDrop(event: DragEvent): Promise<void> {
   event.preventDefault();
   dragging = false;
+  clearDwell();
   const paths = Array.from(event.dataTransfer?.files ?? [])
     .map((file) => api.pathForFile(file))
     .filter((path) => path.length > 0);
@@ -873,6 +943,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 
 function reset(): void {
   live.clear();
+  clearDwell();
   hovered = null;
   arc.setAttribute("stroke-dashoffset", `${ARC_LENGTH}`);
   setState(pending.length > 0 ? "pending" : "idle");
@@ -887,6 +958,7 @@ function flip(): void {
   }
   face = face === "front" ? "back" : "front";
   stack = [];
+  clearDwell();
   hovered = null;
   render();
   reset();
@@ -935,6 +1007,7 @@ function focusIndex(index: number): void {
 }
 
 function stepBack(): void {
+  clearDwell();
   if (peekAt !== null) {
     closePeek();
     return;
@@ -1075,12 +1148,14 @@ async function init(): Promise<void> {
   window.addEventListener("dragleave", (event) => {
     if ((event as DragEvent).relatedTarget === null) {
       dragging = false;
+      clearDwell();
       relax();
     }
   });
   window.addEventListener("drop", (event) => void onDrop(event as DragEvent));
   window.addEventListener("dragend", () => {
     dragging = false;
+    clearDwell();
     relax();
   });
 }

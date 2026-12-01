@@ -3,6 +3,7 @@ import sharp from "sharp";
 import type { Engine, EngineOption, RunInput, RunResult } from "../types.js";
 import { formatById } from "../formats.js";
 import { ENGINE_CATALOG } from "./catalog.js";
+import { decodeBmp, decodeIco } from "./raster.js";
 
 const meta = ENGINE_CATALOG.image;
 
@@ -44,7 +45,9 @@ export const imageEngine: Engine = {
     const options: EngineOption = input.options ?? {};
     const quality = typeof options.quality === "number" ? options.quality : undefined;
 
-    const pipeline = sharp(input.source, { failOn: "none", animated: input.to === "gif" });
+    // BMP e ICO non sono leggibili da libvips: qui diventano pixel e poi
+    // rientrano nella stessa pipeline di tutto il resto.
+    const pipeline = await openContainer(input);
     if (options.stripMetadata === false) {
       pipeline.withMetadata();
     } else if (input.from !== "png") {
@@ -58,7 +61,7 @@ export const imageEngine: Engine = {
       const bytes =
         input.to === "bmp"
           ? encodeBmp(await pipeline.ensureAlpha().raw().toBuffer({ resolveWithObject: true }))
-          : await encodeIco(input.source);
+          : await encodeIco(pipeline);
       const temp = `${input.target}.muta-bmp-${process.pid}`;
       try {
         await fs.writeFile(temp, bytes);
@@ -103,6 +106,27 @@ function encode(
   }
 }
 
+/** La pipeline di sharp per il file, decodificando BMP e ICO quando serve. */
+async function openContainer(input: RunInput): Promise<ReturnType<typeof sharp>> {
+  if (input.from !== "bmp" && input.from !== "ico") {
+    return sharp(input.source, { failOn: "none", animated: input.to === "gif" });
+  }
+
+  const bytes = await fs.readFile(input.source);
+
+  if (input.from === "bmp") {
+    const raw = decodeBmp(bytes);
+    if (!raw) throw new Error("BMP non supportato: serve un bitmap RGB o RGBA non compresso");
+    return sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 4 } });
+  }
+
+  const entry = decodeIco(bytes);
+  if (!entry) throw new Error("ICO non leggibile: nessuna immagine 24 o 32 bit dentro");
+  if (entry.png) return sharp(entry.png, { failOn: "none" });
+  const raw = entry.raw!;
+  return sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 4 } });
+}
+
 /**
  * BMP 24 bit, righe dal basso, padding a 4 byte: il formato più noioso del
  * mondo e per questo il più compatibile.
@@ -143,8 +167,8 @@ function encodeBmp(raw: { data: Buffer; info: { width: number; height: number } 
  * ICO con dentro un PNG: dal 2007 è quello che usano Windows Vista e
  * successivi, e tiene la trasparenza senza doverla inventare.
  */
-async function encodeIco(source: string): Promise<Buffer> {
-  const png = await sharp(source, { failOn: "none" })
+async function encodeIco(source: ReturnType<typeof sharp>): Promise<Buffer> {
+  const png = await source
     .resize(256, 256, { fit: "inside", withoutEnlargement: true })
     .png()
     .toBuffer({ resolveWithObject: true });

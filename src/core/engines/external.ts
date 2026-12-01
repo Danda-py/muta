@@ -32,6 +32,7 @@ export function externalBinaryEngine(config: {
     },
 
     noteOf(_from, to) {
+      if (to === "gif") return "12 fps, 480 px: una GIF pesa presto";
       if (to === "mp4" || to === "webm") return "ricodifica video";
       if (to === "mp3") return "ricodifica audio";
       return undefined;
@@ -73,7 +74,8 @@ export const ffmpegEngine = externalBinaryEngine({
   output: ENGINE_CATALOG.ffmpeg.output,
   argsFor(input) {
     const quality =
-      input.to === "mp3" ? ["-c:a", "libmp3lame", "-q:a", "2"]
+      input.to === "gif" ? ["-vf", "fps=12,scale=480:-1:flags=lanczos", "-loop", "0"]
+      : input.to === "mp3" ? ["-c:a", "libmp3lame", "-q:a", "2"]
       : input.to === "wav" ? ["-c:a", "pcm_s16le"]
       : input.to === "webm" ? ["-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-c:a", "libopus"]
       : ["-c:v", "libx264", "-crf", "23", "-preset", "medium", "-c:a", "aac", "-b:a", "128k"];

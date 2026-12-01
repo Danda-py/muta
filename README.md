@@ -13,7 +13,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 ![Status](https://img.shields.io/badge/status-beta-f0b45a.svg)
 [![release](https://img.shields.io/github/v/release/Danda-py/muta?include_prereleases&color=f0b45a)](../../releases)
 
-[Italiano](README.it.md) · [Releases](../../releases/latest) · [How it compares](#why-another-converter)
+[Italiano](README.it.md) · [Releases](../../releases) · [How it compares](#why-another-converter)
 
 ## Download (beta)
 
@@ -23,7 +23,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 | Windows 10/11 (x64) | `.exe` installer or portable |
 | Linux (x64) | `.AppImage` / `.tar.gz` |
 
-Grab them from the [latest release](../../releases/latest). The betas are **not code-signed** yet: on macOS right-click the app → **Open** the first time; on Windows choose **More info → Run anyway** if SmartScreen complains. On Linux make the AppImage executable (`chmod +x MUTA-*.AppImage`).
+Grab them from the [releases page](../../releases). The betas are **not code-signed** yet: on macOS right-click the app → **Open** the first time; on Windows choose **More info → Run anyway** if SmartScreen complains. On Linux make the AppImage executable (`chmod +x MUTA-*.AppImage`).
 
 ## The wheel
 

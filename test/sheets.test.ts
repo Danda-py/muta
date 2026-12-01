@@ -101,7 +101,12 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await fs.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  try {
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+  } catch {
+    // Su Windows un handle puo restare aperto: la cartella temporanea del
+    // runner non e un motivo per far fallire il test.
+  }
 });
 
 describe("zip", () => {

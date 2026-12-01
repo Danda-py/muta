@@ -11,6 +11,7 @@ Everything runs on your machine: no account, no uploads, and no network request 
 [![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-6b7bd6.svg)
 ![Status](https://img.shields.io/badge/status-beta-f0b45a.svg)
+[![release](https://img.shields.io/github/v/release/Danda-py/muta?include_prereleases&color=f0b45a)](../../releases)
 
 [Italiano](README.it.md) · [Releases](../../releases/latest) · [How it compares](#why-another-converter)
 

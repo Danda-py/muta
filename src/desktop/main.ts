@@ -253,6 +253,10 @@ async function ringFamilies(): Promise<
             { id: "12", label: "forte" },
           ],
         },
+        // Senza modelli da scaricare: toglie un fondo pieno e lascia un PNG
+        // trasparente. Su uno sfondo non uniforme dice che non può, invece
+        // di restituire un ritaglio approssimativo.
+        { id: "background", label: "Sfondo", available: true, note: "fondo pieno → PNG trasparente" },
       ],
     },
     {
@@ -386,7 +390,14 @@ function registerIpc(): void {
     "muta:tool",
     async (
       _event,
-      payload: { tool: ToolId; items: string[]; width?: number; angle?: number; sigma?: number },
+      payload: {
+        tool: ToolId;
+        items: string[];
+        width?: number;
+        angle?: number;
+        sigma?: number;
+        tolerance?: number;
+      },
     ) => {
     try {
       const outcome = await runTool({
@@ -395,6 +406,7 @@ function registerIpc(): void {
         width: payload.width,
         angle: payload.angle,
         sigma: payload.sigma,
+        tolerance: payload.tolerance,
       });
       const name = TOOL_LABELS[payload.tool] ?? "Strumento";
       const first = outcome.outputs[0] ? path.basename(outcome.outputs[0]) : "";

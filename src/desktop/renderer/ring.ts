@@ -99,6 +99,7 @@ interface MutaApi {
     settings: Record<string, unknown>;
   }): Promise<Reply<{ started: number }>>;
   tool(payload: {
+    tolerance?: number;
     tool: string;
     items: string[];
     width?: number;
@@ -233,6 +234,7 @@ const TOOL_SHORT: Record<string, string> = {
   crop: "Ritaglia",
   rotate: "Ruota",
   blur: "Sfoca",
+  background: "Sfondo",
   merge: "Unisci PDF",
   ocr: "OCR",
 };
@@ -242,6 +244,7 @@ const TOOL_HINTS: Record<string, string> = {
   crop: "quadrato",
   rotate: "90°",
   blur: "sfocatura",
+  background: "esce in PNG",
   merge: "PDF in fila",
   ocr: "testo dalle immagini",
 };
@@ -251,6 +254,7 @@ const TOOL_BADGE: Record<string, string> = {
   crop: "1:1",
   rotate: "90°",
   blur: "6 px",
+  background: "PNG",
   merge: "PDF+",
   ocr: "OCR",
 };
@@ -315,6 +319,7 @@ const ACTION_BADGE: Record<string, string> = {
   crop: "1:1",
   rotate: "90°",
   blur: "6 px",
+  background: "PNG",
   compress: "↓",
   text: "TXT",
   pdfa: "PDF/A",
@@ -682,6 +687,9 @@ async function performOption(
   }
   if (action.id === "crop") {
     return execute("Ritaglia", () => api.tool({ tool: "crop", items: paths }));
+  }
+  if (action.id === "background") {
+    return execute("Togli lo sfondo", () => api.tool({ tool: "background", items: paths }));
   }
   if (action.id === "ocr") {
     return execute("OCR", () => api.ocr({ items: paths }));

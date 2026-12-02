@@ -150,7 +150,7 @@ Misure su macOS Intel (Electron 45): RSS di tutta la gerarchia di processi, medi
 
 | Famiglia | Motore | Formati |
 |---|---|---|
-| Immagini | sharp (libvips, precompilato per i tre OS) + codec BMP/ICO propri | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
+| Immagini | sharp (libvips, precompilato per i tre OS) + codec BMP/ICO propri | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO; ridimensiona, ritaglia quadrato, ruota, sfoca, toglie un fondo pieno → PNG trasparente |
 | Documenti | pdfkit · docx · mammoth · unpdf (JavaScript puro) + lettore ODT proprio | PDF, DOCX, ODT, MD, TXT |
 | Dati | parser proprio + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Fogli di calcolo | lettore ZIP e parser XML propri + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |

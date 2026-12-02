@@ -87,6 +87,42 @@ describe("strumenti immagine", () => {
     );
   });
 
+  it("toglie un fondo pieno lasciando il soggetto", async () => {
+    const source = path.join(dir, "prodotto.png");
+    const subject = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#c02020" } })
+      .png()
+      .toBuffer();
+    await sharp({ create: { width: 100, height: 100, channels: 3, background: "#ffffff" } })
+      .composite([{ input: subject, left: 30, top: 30 }])
+      .png()
+      .toFile(source);
+
+    const outcome = await runTool({ tool: "background", sources: [source] });
+
+    expect(path.basename(outcome.outputs[0])).toBe("prodotto-sfondo.png");
+    const { data, info } = await sharp(outcome.outputs[0]).raw().toBuffer({ resolveWithObject: true });
+    expect(info.channels).toBe(4);
+    const alphaAt = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
+    expect(alphaAt(2, 2)).toBe(0);
+    expect(alphaAt(98, 98)).toBe(0);
+    expect(alphaAt(50, 50)).toBe(255);
+  });
+
+  it("rifiuta una fotografia senza fondo uniforme", async () => {
+    const source = path.join(dir, "rumore.png");
+    const width = 64;
+    const height = 64;
+    const pixels = Buffer.alloc(width * height * 3);
+    for (let index = 0; index < width * height; index += 1) {
+      pixels[index * 3] = (index * 37) % 255;
+      pixels[index * 3 + 1] = (index * 91) % 255;
+      pixels[index * 3 + 2] = (index * 53) % 255;
+    }
+    await sharp(pixels, { raw: { width, height, channels: 3 } }).png().toFile(source);
+
+    await expect(runTool({ tool: "background", sources: [source] })).rejects.toThrow(/non è uniforme/);
+  });
+
   it("non sovrascrive un risultato già presente", async () => {
     const source = await image("ripetuta.png", 200, 200);
     const first = await runTool({ tool: "resize", sources: [source], width: 100 });

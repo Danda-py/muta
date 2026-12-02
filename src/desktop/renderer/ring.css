@@ -512,6 +512,19 @@ body[data-depth="2"] .slot[data-level="1"].on {
   opacity: 1;
 }
 
+/*
+ * Solo la corona che stai scegliendo tiene i nomi. Le corone già scelte
+ * restano come sigle: un nome lungo come «Documenti» o «Ridimensiona» è più
+ * largo della fascia che ha intorno e finiva sopra la corona successiva (si
+ * leggeva «Documenti1600»). La sigla basta a riconoscere la famiglia, e il
+ * centro dice comunque dove sei.
+ */
+body[data-depth="1"] .slot[data-level="0"] .name,
+body[data-depth="2"] .slot[data-level="0"] .name,
+body[data-depth="2"] .slot[data-level="1"] .name {
+  display: none;
+}
+
 /* Le etichette della prima corona stanno più strette: il cerchio è piccolo. */
 .slot[data-level="0"] {
   width: 58px;

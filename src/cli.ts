@@ -41,6 +41,7 @@ strumenti (l'originale non viene mai modificato):
   muta tool crop <file...>                   ritaglio quadrato al centro
   muta tool rotate <file...> [--angle 90]
   muta tool blur <file...> [--sigma 6]
+  muta tool background <file...>             toglie un fondo pieno, esce in PNG
   muta tool merge <pdf...>                   unisce i PDF in "unito.pdf"
 
 fogli di calcolo:
@@ -356,7 +357,7 @@ async function main(): Promise<number> {
 
   if (args.command === "tool") {
     const [name, ...sources] = args.files;
-    if (!name) throw new Error("serve uno strumento: resize, crop, rotate, blur, merge");
+    if (!name) throw new Error("serve uno strumento: resize, crop, rotate, blur, background, merge");
     if (sources.length === 0) throw new Error("servono dei file: muta tool crop <file...>");
     const outcome = await runTool({
       tool: name as ToolId,
@@ -365,6 +366,7 @@ async function main(): Promise<number> {
       width: numberFlag(args.flags, "width"),
       angle: numberFlag(args.flags, "angle"),
       sigma: numberFlag(args.flags, "sigma"),
+      tolerance: numberFlag(args.flags, "tolerance"),
     });
     if (args.flags.has("json")) {
       process.stdout.write(`${JSON.stringify(outcome, null, 2)}\n`);

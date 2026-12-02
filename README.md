@@ -58,7 +58,7 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 
 | Family | Engine | Formats |
 |---|---|---|
-| Images | sharp (libvips) + own BMP/ICO codecs | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO |
+| Images | sharp (libvips) + own BMP/ICO codecs | PNG, JPEG, WebP, AVIF, TIFF, GIF, SVG, BMP, ICO; resize, square crop, rotate, blur, flat-background removal → transparent PNG |
 | Documents | pdfkit · docx · mammoth · unpdf + own ODT reader | PDF, DOCX, ODT, MD, TXT |
 | Data | own parsers + yaml + smol-toml | JSON, YAML, CSV, TSV, XML, INI, JSONL, TOML |
 | Spreadsheets | own ZIP reader and XML parser + pdfkit | XLSX, XLSM, XLTX, ODS → CSV, TSV, JSON, PDF |

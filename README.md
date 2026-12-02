@@ -39,7 +39,7 @@ There is no main window. **The wheel is the window**: a frameless, always-on-top
 - **Keyboard**: arrows / `Tab` move, `Enter` or `↓` goes deeper, `↑` and `Esc` go back, `1`…`9` jump to a sector.
 - **Output lands next to the original**, never on top of it: `photo.webp`, `photo (1).webp`. The original is never modified.
 - **Only real formats appear.** If FFmpeg or Ghostscript isn't installed, the sector is disabled and says so instead of pretending.
-- **A quiet status signal.** While a job runs a red border glows around every screen; when it finishes the border turns orange, and a black island drops from the top centre — over the notch on Macs with one — saying “Caricamento” and then “MUTA completato”, with a progress bar. It never takes clicks or focus; turn it off in Settings (or with `MUTA_GLOW=0`).
+- **A quiet status signal.** While a job runs a red border glows around every screen; when it finishes the border turns orange, and a black island drops from the top centre — over the notch on Macs with one — saying “Caricamento” and then “MUTA completato”, with a progress bar. It never takes clicks or focus; turn it off in Settings (or with `MUTA_GLOW=0`). The macOS menu bar always paints above app windows, so the frame starts just below it rather than over the clock.
 
 Runs in the menu bar / system tray, remembers where you left it, and can stay on screen permanently if you prefer.
 

@@ -27,7 +27,7 @@ interface SettingsState {
 }
 
 interface MutaApi {
-  bootstrap(): Promise<Reply<{ recipes: Recipe[] }>>;
+  bootstrap(): Promise<Reply<{ recipes: Recipe[]; version?: string }>>;
   getSettings(): Promise<Reply<SettingsState>>;
   setSettings(next: Partial<SettingsState>): Promise<Reply<SettingsState>>;
 }
@@ -85,6 +85,10 @@ async function init(): Promise<void> {
   const [boot, current] = await Promise.all([api.bootstrap(), api.getSettings()]);
 
   if (boot.ok && boot.data) {
+    // La versione serve a capire quale build si sta guardando: senza, si
+    // finisce a discutere di una ruota che nel frattempo è già cambiata.
+    const version = document.getElementById("version");
+    if (version) version.textContent = boot.data.version ? `MUTA ${boot.data.version}` : "";
     intent.replaceChildren();
     for (const recipe of boot.data.recipes) {
       const option = document.createElement("option");

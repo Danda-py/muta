@@ -63,8 +63,8 @@ function preferredShortcut(): string {
   return process.env.MUTA_SHORTCUT?.trim() || stored.shortcut || SHORTCUT;
 }
 
-/** Lato della finestra della ruota: il disegno (460 px) più 10 px per lato. */
-const RING_SIZE = 480;
+/** Lato della finestra della ruota: il disegno (540 px) più 10 px per lato. */
+const RING_SIZE = 560;
 
 /**
  * Accelerazione hardware. Con la ruota nascosta MUTA non disegna niente, ma il
@@ -1009,9 +1009,9 @@ function openOverlay(): void {
     created.once("ready-to-show", () => {
       if (created.isDestroyed()) return;
       created.showInactive();
-      // macOS tende a spostare la finestra sotto la barra dei menu: qui la si
-      // riporta sui bordi veri dello schermo, altrimenti il lato in alto del
-      // bordo restava fuori vista di 30 px.
+      // macOS sposta la finestra sotto la barra dei menu: qui la si riporta ai
+      // bordi veri. Il fullscreen «semplice» coprirebbe anche la barra, ma
+      // cambia spazio e nasconde il desktop: non vale il prezzo.
       if (process.platform === "darwin" && !created.isDestroyed()) {
         created.setBounds({ x, y, width, height });
       }

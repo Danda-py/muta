@@ -136,7 +136,7 @@ interface RingNode {
 }
 
 const api = (window as unknown as { muta: MutaApi }).muta;
-const STAGE_SIZE = 460;
+const STAGE_SIZE = 540;
 const STAGE_CENTER = STAGE_SIZE / 2;
 
 /**
@@ -147,11 +147,11 @@ const STAGE_CENTER = STAGE_SIZE / 2;
  * corona successiva. Lo stesso spazio serve a caratteri più grandi.
  */
 const RINGS: (WheelBand & { label: number })[] = [
-  { inner: 70, outer: 122, label: 94 },
-  { inner: 126, outer: 178, label: 158 },
-  { inner: 182, outer: 228, label: 204 },
+  { inner: 82, outer: 142, label: 112 },
+  { inner: 146, outer: 206, label: 186 },
+  { inner: 210, outer: 266, label: 240 },
 ];
-const ARC_LENGTH = 2 * Math.PI * 221;
+const ARC_LENGTH = 2 * Math.PI * 261;
 
 const stage = document.getElementById("stage") as HTMLElement;
 const bands = [...document.querySelectorAll<SVGGElement>(".band")];

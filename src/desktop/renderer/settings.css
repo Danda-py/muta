@@ -141,6 +141,14 @@ footer {
   padding: 14px 28px 22px;
 }
 
+.version {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
 #status {
   flex: 1;
   margin: 0;

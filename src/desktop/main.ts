@@ -20,7 +20,7 @@ import { ENGINE_CATALOG, availableTargets } from "../core/engines/catalog.js";
 import { findBinary } from "../core/engines/binary.js";
 import { ARCHIVE_OP_LABELS, runArchiveOp, type ArchiveOp } from "../core/archives.js";
 import { PDF_OP_LABELS, pdfOpAvailable, runPdfOp, type PdfOp } from "../core/pdf.js";
-import { AI_HINT, AI_LABEL, localModel, runAiOp } from "../core/ai.js";
+import { AI_HINT, AI_LABEL, FALLBACK_LABEL, localModel, runAiOp } from "../core/ai.js";
 import {
   TRANSCRIBE_HINT,
   TRANSCRIBE_LABEL,
@@ -263,8 +263,9 @@ async function ringFamilies(): Promise<
         {
           id: "ai",
           label: AI_LABEL,
-          available: Boolean(model),
-          note: model ? `${AI_HINT} · ${model}` : "serve Ollama (ollama serve)",
+          // Sempre disponibile: senza Ollama riassume il motore incluso.
+          available: true,
+          note: model ? `${AI_HINT} · ${model}` : FALLBACK_LABEL,
         },
       ],
     },

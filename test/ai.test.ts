@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { aiAvailable, runAiOp } from "../src/core/ai.js";
+import { aiAvailable, localSummary, runAiOp } from "../src/core/ai.js";
 
 /**
  * Un modello locale vero non è installabile in CI: qui il runtime è un server
@@ -65,8 +65,56 @@ describe("modelli locali", () => {
   it("un modello scelto che non c'è non viene sostituito di nascosto", async () => {
     const url = await serve(() => ({ models: [{ name: "llama3.2:3b" }] }));
     expect(await aiAvailable({ url, model: "modello-sparito" })).toBe(false);
-    await expect(runAiOp("summarize", [path.join(dir, "x.md")], undefined, { url, model: "modello-sparito" }))
-      .rejects.toThrow(/nessun modello locale/);
+    const file = path.join(dir, "nota.md");
+    await fs.writeFile(file, "Il bilancio chiude in avanzo. Le spese restano stabili nel trimestre.", "utf8");
+
+    const outcome = await runAiOp("summarize", [file], undefined, { url, model: "modello-sparito" });
+
+    // Non usa un altro modello del server: lo dice e passa al motore incluso.
+    expect(outcome.engine).toBe("incluso");
+    const written = await fs.readFile(outcome.outputs[0], "utf8");
+    expect(written).toContain("riassunto modello incluso");
+  });
+
+  it("senza Ollama riassume lo stesso con il motore incluso", async () => {
+    const file = path.join(dir, "relazione.md");
+    await fs.writeFile(
+      file,
+      [
+        "# Relazione trimestrale",
+        "",
+        "Il bilancio del primo trimestre chiude con un avanzo di cassa.",
+        "Le spese per il personale sono rimaste stabili rispetto all'anno scorso.",
+        "Il bilancio prevede un avanzo anche nel secondo trimestre.",
+        "La segreteria ha spostato la riunione del consiglio a giovedì.",
+        "Il bilancio annuale dipende dal bilancio trimestrale.",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const outcome = await runAiOp("summarize", [file], undefined, { url: "http://127.0.0.1:9" });
+
+    expect(outcome.engine).toBe("incluso");
+    expect(outcome.outputs).toHaveLength(1);
+    const written = await fs.readFile(outcome.outputs[0], "utf8");
+    expect(written).toContain("riassunto modello incluso");
+    expect(written.toLowerCase()).toContain("bilancio");
+  });
+
+  it("il riassunto incluso sceglie le frasi pertinenti e le lascia in ordine", () => {
+    const text = [
+      "Il bilancio chiude in avanzo di cassa.",
+      "La segreteria ha spostato la riunione del consiglio a giovedì.",
+      "Il bilancio del trimestre conferma l'avanzo di cassa previsto.",
+    ].join(" ");
+
+    const lines = localSummary(text, 2).split("\n");
+
+    expect(lines).toHaveLength(2);
+    expect(lines.every((line) => line.startsWith("- "))).toBe(true);
+    // Le due frasi sul bilancio, nell'ordine in cui compaiono.
+    expect(lines[0]).toContain("Il bilancio chiude");
+    expect(lines[1]).toContain("Il bilancio del trimestre");
   });
 
   it("i file senza testo sono saltati, non fatali", async () => {

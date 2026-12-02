@@ -54,7 +54,7 @@ archivi:
 
 testo:
   muta ocr <immagini o PDF...>               estrae il testo (Vision su macOS, Tesseract altrove)
-  muta ai <documenti...>                     riassume con un modello locale (Ollama)
+  muta ai <documenti...>                     riassume in locale (Ollama, o il motore incluso)
   muta transcribe <audio o video...>         trascrive con whisper.cpp → .txt e .srt
 
 PDF:

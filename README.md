@@ -66,7 +66,7 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 | Archives | own ZIP and TAR writers (zlib, CRC32, ustar) | create/extract ZIP, TAR, TGZ, CBZ; gzip |
 | Audio & video | system FFmpeg, if installed | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV, GIF (12 fps, 480 px) |
 | OCR | Vision on macOS (no binary) · Tesseract elsewhere | images and scanned PDFs → `.txt` |
-| Local AI (optional) | Ollama on `127.0.0.1`, if running | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
+| Local AI | Ollama on `127.0.0.1` if running, otherwise the built-in extractive summarizer | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
 | Transcription (optional) | whisper.cpp, if installed (`whisper-cli` + a `ggml` model) | audio and video → `<name>.trascrizione.txt` + `.srt` |
 
 Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights.
@@ -103,7 +103,7 @@ Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are 
 - Output is written to a temporary file and renamed into place, so you never get half a file.
 - The input is only ever read.
 - EXIF/GPS are removed by default; you can keep metadata per recipe.
-- The optional summary runs on a model on your machine (Ollama at `127.0.0.1`); `MUTA_AI_URL` and `MUTA_AI_MODEL` change which one.
+- The summary uses a model on your machine (Ollama at `127.0.0.1`; `MUTA_AI_URL` and `MUTA_AI_MODEL` change which one). When Ollama is not running it falls back to a built-in extractive summarizer: no weights, no downloads, and the footer of the file says which one wrote it.
 - Transcription uses whisper.cpp on your machine, with a model file you own (`MUTA_WHISPER_MODEL`); nothing is uploaded.
 
 ## Build from source

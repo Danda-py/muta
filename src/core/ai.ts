@@ -6,10 +6,10 @@ import { ensureDir, publish, reserveOutput, tempPathFor } from "./output.js";
  * Modelli locali: riassunto di documenti con un modello che gira sulla
  * macchina dell'utente, senza rete e senza account.
  *
- * MUTA non scarica pesi e non avvia un runtime: parla con Ollama, il modo più
- * diffuso di servire un modello locale, su `127.0.0.1`. Se non c'è, la voce
- * della ruota è disabilitata e dice cosa manca — la stessa regola di FFmpeg e
- * Ghostscript: niente promesse che non possiamo mantenere.
+ * Due motori, in quest'ordine: Ollama su `127.0.0.1` se è in ascolto, altrimenti
+ * un riassunto estrattivo incluso nel programma (nessun peso da scaricare,
+ * nessun processo da avviare, nessuna attesa). Così la voce non è mai spenta e
+ * non promette un modello che non c'è: se Ollama manca, il risultato lo dice.
  *
  * Il testo si estrae con quello che c'è già (`unpdf`, `mammoth`): il modello
  * riceve testo, non byte, quindi nessun file lascia la macchina.
@@ -27,10 +27,15 @@ export interface AiOutcome {
   skipped: string[];
   /** Spiegazione quando non c'è un file da mostrare. */
   note?: string;
+  /** Chi ha scritto il riassunto: il server locale o il motore incluso. */
+  engine?: AiEngine;
 }
+
+export type AiEngine = "ollama" | "incluso";
 
 export const AI_LABEL = "Riassumi";
 export const AI_HINT = "modello locale";
+export const FALLBACK_LABEL = "modello incluso";
 
 const DEFAULT_URL = "http://127.0.0.1:11434";
 /** Il modello deve rispondere in fretta o non c'è: la ruota non aspetta invano. */
@@ -113,6 +118,101 @@ const TEXTUAL = new Set([
   ".ini",
 ]);
 
+/* ------------------------------------------------- riassunto senza modello */
+
+/**
+ * Parole che non dicono di cosa parla un testo. Toglierle non è eleganza: se
+ * restano, "della" e "sono" pesano quanto i termini che contano e il riassunto
+ * sceglie le frasi sbagliate.
+ */
+const STOPWORDS = new Set(
+  (
+    "a ad al alla alle allo agli ai anche che chi ci come con cosa da dal dalla dalle dallo dei del " +
+    "della delle dello dentro di e ed era essere fra gli ha hanno il in lo ma mi nei nel nella nelle " +
+    "nello non o per più può quale quando se sei sia siamo sono su sul sulla tra un una uno " +
+    "the and are as at be been but by for from had has have her his how into its of on or our " +
+    "she than that the their them then there these they this was were what when where which who will with you your "
+  ).split(" "),
+);
+
+const SENTENCE_MIN = 25;
+/** Oltre questa lunghezza una frase non è più un punto, è un paragrafo. */
+const SENTENCE_MAX = 320;
+
+function plainText(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_>|]/g, " ")
+    .replace(/\r/g, "")
+    .replace(/[ \t]+/g, " ");
+}
+
+function sentencesOf(text: string): string[] {
+  return plainText(text)
+    .split(/(?<=[.!?])\s+|\n{2,}/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length >= SENTENCE_MIN && sentence.length <= SENTENCE_MAX);
+}
+
+function wordsOf(text: string): string[] {
+  const words = text.toLowerCase().match(/[a-zà-öø-ÿ0-9']{3,}/gi) ?? [];
+  return words.filter((word) => !STOPWORDS.has(word));
+}
+
+function shorten(sentence: string, limit = 200): string {
+  if (sentence.length <= limit) return sentence;
+  const cut = sentence.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > limit * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * Riassunto estrattivo: sceglie le frasi che contengono i termini più ricorrenti
+ * del documento, lasciandole nell'ordine in cui compaiono. Non inventa niente e
+ * non riscrive: per questo è il ripiego giusto quando manca un modello vero.
+ */
+export function localSummary(text: string, maxPoints = 5): string {
+  const sentences = sentencesOf(text);
+  if (sentences.length === 0) {
+    const clean = plainText(text).trim().replace(/\s+/g, " ");
+    return clean ? `- ${shorten(clean, 240)}` : "";
+  }
+
+  const frequency = new Map<string, number>();
+  for (const sentence of sentences) {
+    for (const word of wordsOf(sentence)) frequency.set(word, (frequency.get(word) ?? 0) + 1);
+  }
+
+  const seen = new Set<string>();
+  const scored = sentences.map((sentence, index) => {
+    const words = wordsOf(sentence);
+    const weight = words.reduce((total, word) => total + (frequency.get(word) ?? 0), 0);
+    // Il peso si divide per la lunghezza: una frase lunga non deve vincere solo
+    // perché contiene più parole.
+    const score = weight / Math.sqrt(Math.max(words.length, 1));
+    // Le prime frasi di un documento dicono già di cosa si tratta.
+    const lead = index < 3 ? 1.15 : 1;
+    return { sentence, index, score: score * lead };
+  });
+
+  const chosen = [...scored]
+    .sort((left, right) => right.score - left.score)
+    .filter((entry) => {
+      const key = entry.sentence.toLowerCase().slice(0, 60);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, Math.max(1, maxPoints))
+    .sort((left, right) => left.index - right.index);
+
+  return chosen.map((entry) => `- ${shorten(entry.sentence)}`).join("\n");
+}
+
 function promptFor(text: string, name: string): string {
   return [
     "Riassumi il documento qui sotto in al massimo cinque punti.",
@@ -161,11 +261,9 @@ export async function runAiOp(
   if (op !== "summarize") throw new Error(`operazione AI sconosciuta: ${op}`);
 
   const model = await localModel(config);
-  if (!model) {
-    throw new Error("nessun modello locale: avvia Ollama (ollama serve) e riprova");
-  }
+  const engine: AiEngine = model ? "ollama" : "incluso";
 
-  const outcome: AiOutcome = { outputs: [], skipped: [] };
+  const outcome: AiOutcome = { outputs: [], skipped: [], engine };
 
   for (const source of sources) {
     let content: string;
@@ -182,7 +280,13 @@ export async function runAiOp(
     }
 
     const clipped = content.length > MAX_CHARS ? content.slice(0, MAX_CHARS) : content;
-    const summary = await complete({ ...config, model }, promptFor(clipped, path.basename(source)));
+    const summary = model
+      ? await complete({ ...config, model }, promptFor(clipped, path.basename(source)))
+      : localSummary(clipped);
+    if (!summary.trim()) {
+      outcome.skipped.push(source);
+      continue;
+    }
 
     const dir = outDir ? path.resolve(outDir) : path.dirname(path.resolve(source));
     await ensureDir(dir);
@@ -201,7 +305,7 @@ export async function runAiOp(
       "",
       "---",
       "",
-      `_Riassunto di \`${path.basename(source)}\` · modello locale \`${model}\`_`,
+      `_Riassunto di \`${path.basename(source)}\` · ${model ? `modello locale \`${model}\`` : `riassunto ${FALLBACK_LABEL}`}_`,
       "",
     ].join("\n");
 

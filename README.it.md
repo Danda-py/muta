@@ -158,7 +158,7 @@ Misure su macOS Intel (Electron 45): RSS di tutta la gerarchia di processi, medi
 | Archivi | ZIP e TAR scritti in casa (zlib, CRC32, ustar) | Crea/Estrai ZIP, TAR, TGZ, CBZ; comprimi/apri GZ |
 | Audio e video | FFmpeg di sistema (se installato) | MP3, WAV, FLAC, OGG, M4A, AAC, MP4, WebM, MKV, AVI, MOV, GIF (12 fps, 480 px); estrai audio |
 | OCR | Vision di macOS (nessun binario) · Tesseract altrove se installato | immagini e PDF scansionati → `.txt` |
-| AI locale (opzionale) | Ollama su `127.0.0.1`, se in esecuzione | riassunto di PDF, DOCX, MD, TXT → `<nome>.riassunto.md` |
+| AI locale | Ollama su `127.0.0.1` se in esecuzione, altrimenti il riassunto estrattivo incluso | riassunto di PDF, DOCX, MD, TXT → `<nome>.riassunto.md` |
 | Trascrizione (opzionale) | whisper.cpp, se installato (`whisper-cli` + un modello `ggml`) | audio e video → `<nome>.trascrizione.txt` + `.srt` |
 
 Ingresso e uscita non sono la stessa lista. sharp legge PNG, JPEG, WebP, AVIF, TIFF, GIF e SVG e scrive quelli più comuni; BMP e ICO sono letti e scritti da codec propri di MUTA (bitmap non compressi a 24/32 bit, ICO con dentro un PNG o un DIB). XLS (il vecchio formato binario), 7z, RAR e i formati 3D/vettoriali (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) **non sono supportati**: servono un decoder o un motore che MUTA non include. Audio e video si convertono con FFmpeg; la **trascrizione** passa da whisper.cpp quando lo installi, con il modello che scegli tu (`MUTA_WHISPER_MODEL`). MUTA non scarica pesi.
@@ -333,7 +333,7 @@ Tre regole non negoziabili, le stesse che rendono affidabile un convertitore:
 - **Ricette e intenti** incorporati e importabili in JSON, con cartelle sorvegliate (`muta watch`, regole per sottocartella e log).
 - **Dati strutturati**: JSON, YAML, CSV, TSV, XML, INI, JSONL.
 - **Immagini, documenti, PDF**: sharp, pdfkit, docx, mammoth, unpdf — senza LibreOffice né Pandoc; ODT letto con il lettore ZIP di casa.
-- **Audio e video**: FFmpeg di sistema, se installato; trascrizione con whisper.cpp, riassunto con Ollama.
+- **Audio e video**: FFmpeg di sistema, se installato; trascrizione con whisper.cpp, riassunto con Ollama o con il motore incluso.
 - **Barra di sistema** con scorciatoia globale e un tasto per intento.
 - **Strumenti rapidi**: ritaglia, ruota, ridimensiona, sfoca, unisci PDF — nella ruota e in CLI.
 - **Fogli di calcolo**: XLSX, XLSM, XLTX e ODS → CSV, TSV, JSON, PDF senza Office.

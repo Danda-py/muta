@@ -7,6 +7,7 @@ const listeners = new Set();
 const endListeners = new Set();
 const dragListeners = new Set();
 const cursorListeners = new Set();
+const overlayListeners = new Set();
 
 ipcRenderer.on("muta:item", (_event, item) => {
   for (const listener of listeners) listener(item);
@@ -22,6 +23,10 @@ ipcRenderer.on("muta:drag", (_event, active) => {
 
 ipcRenderer.on("muta:cursor", (_event, point) => {
   for (const listener of cursorListeners) listener(point);
+});
+
+ipcRenderer.on("muta:overlay", (_event, payload) => {
+  for (const listener of overlayListeners) listener(payload);
 });
 contextBridge.exposeInMainWorld("muta", {
   bootstrap: () => ipcRenderer.invoke("muta:bootstrap"),
@@ -60,4 +65,11 @@ contextBridge.exposeInMainWorld("muta", {
     cursorListeners.add(listener);
     return () => cursorListeners.delete(listener);
   },
+  // Bordo e isola: chi li disegna riceve solo stato e avanzamento.
+  onOverlay: (listener) => {
+    overlayListeners.add(listener);
+    return () => overlayListeners.delete(listener);
+  },
+  // Lo stato attuale: la pagina può nascere dopo l'ultimo aggiornamento.
+  overlayState: () => ipcRenderer.invoke("muta:overlay:state"),
 });

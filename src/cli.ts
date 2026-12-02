@@ -41,7 +41,7 @@ strumenti (l'originale non viene mai modificato):
   muta tool crop <file...>                   ritaglio quadrato al centro
   muta tool rotate <file...> [--angle 90]
   muta tool blur <file...> [--sigma 6]
-  muta tool background <file...>             toglie un fondo pieno, esce in PNG
+  muta tool background <file...> [--model m.onnx]   toglie lo sfondo, esce in PNG
   muta tool merge <pdf...>                   unisce i PDF in "unito.pdf"
 
 fogli di calcolo:
@@ -367,6 +367,7 @@ async function main(): Promise<number> {
       angle: numberFlag(args.flags, "angle"),
       sigma: numberFlag(args.flags, "sigma"),
       tolerance: numberFlag(args.flags, "tolerance"),
+      model: text(args.flags.get("model")),
     });
     if (args.flags.has("json")) {
       process.stdout.write(`${JSON.stringify(outcome, null, 2)}\n`);

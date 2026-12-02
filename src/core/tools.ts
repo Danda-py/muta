@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
+import { segment, applyMask } from "./engines/segmentation.js";
 import { ensureDir, publish, reserveOutput, tempPathFor } from "./output.js";
 
 /**
@@ -25,6 +26,8 @@ export interface ToolRequest {
   angle?: number;
   /** Differenza di colore ammessa per lo sfondo (default 30). */
   tolerance?: number;
+  /** Modello ONNX per la segmentazione (default: `MUTA_BG_MODEL`). */
+  model?: string;
   /** Intensità per `blur` (default 6). */
   sigma?: number;
 }
@@ -279,6 +282,12 @@ function removeFlatBackground(
 }
 
 async function background(source: string, request: ToolRequest): Promise<string> {
+  // Con un modello indicato la maschera la dà la rete: è l'unico modo per
+  // staccare una persona da uno sfondo non uniforme. Senza, si resta sul
+  // fondo pieno — la via che non richiede pesi né runtime.
+  const model = (request.model ?? process.env.MUTA_BG_MODEL ?? "").trim();
+  if (model) return backgroundWithModel(source, model, request);
+
   const tolerance = request.tolerance ?? DEFAULT_TOLERANCE;
   if (!Number.isFinite(tolerance) || tolerance <= 0) throw new Error("tolleranza non valida");
 
@@ -302,6 +311,39 @@ async function background(source: string, request: ToolRequest): Promise<string>
   }
 
   // Su JPEG e GIF la trasparenza non esiste: l'uscita è sempre PNG.
+  const target = await allowTarget(source, "-sfondo", request.outDir, "png");
+  const temp = await tempPathFor(target.path);
+  try {
+    await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+      .png({ compressionLevel: 9 })
+      .toFile(temp);
+    await publish(temp, target.path);
+  } catch (error) {
+    await fs.rm(temp, { force: true });
+    throw error;
+  }
+  return target.path;
+}
+
+async function backgroundWithModel(
+  source: string,
+  modelPath: string,
+  request: ToolRequest,
+): Promise<string> {
+  try {
+    await fs.access(modelPath);
+  } catch {
+    throw new Error(`modello non trovato: ${modelPath}`);
+  }
+
+  const { data, info } = await sharp(source, { failOn: "none" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const mask = await segment(source, modelPath);
+  applyMask(data, info.width, info.height, mask);
+
   const target = await allowTarget(source, "-sfondo", request.outDir, "png");
   const temp = await tempPathFor(target.path);
   try {

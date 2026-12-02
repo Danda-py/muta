@@ -136,16 +136,22 @@ interface RingNode {
 }
 
 const api = (window as unknown as { muta: MutaApi }).muta;
-const STAGE_SIZE = 380;
+const STAGE_SIZE = 460;
 const STAGE_CENTER = STAGE_SIZE / 2;
 
-/** Le tre corone: fascia, raggio dell'etichetta. La prima parte dal centro. */
+/**
+ * Le tre corone: fascia, raggio dell'etichetta. La prima parte dal centro.
+ *
+ * Le fasce sono larghe 52–56 px, non 34: con le vecchie misure un nome come
+ * «Documenti» era più largo della fascia che aveva intorno e finiva sopra la
+ * corona successiva. Lo stesso spazio serve a caratteri più grandi.
+ */
 const RINGS: (WheelBand & { label: number })[] = [
-  { inner: 62, outer: 96, label: 86 },
-  { inner: 100, outer: 134, label: 120 },
-  { inner: 138, outer: 172, label: 158 },
+  { inner: 70, outer: 122, label: 94 },
+  { inner: 126, outer: 178, label: 158 },
+  { inner: 182, outer: 228, label: 204 },
 ];
-const ARC_LENGTH = 2 * Math.PI * 181;
+const ARC_LENGTH = 2 * Math.PI * 221;
 
 const stage = document.getElementById("stage") as HTMLElement;
 const bands = [...document.querySelectorAll<SVGGElement>(".band")];
@@ -503,10 +509,21 @@ function render(): void {
         slot.append(badge, name);
       }
 
-      const half = level === 0 ? 30 : 44;
-      slot.style.left = `${Math.min(Math.max(STAGE_CENTER + point.x, half + 2), STAGE_SIZE - half - 2)}px`;
-      slot.style.top = `${Math.min(Math.max(STAGE_CENTER + point.y, 26), STAGE_SIZE - 26)}px`;
       labels.append(slot);
+      // La misura viene dall'elemento, non da una costante: una tessera larga
+      // veniva spinta verso il centro e la corona esterna perdeva il cerchio.
+      const halfWidth = (slot.offsetWidth || (level === 0 ? 60 : 88)) / 2;
+      const halfHeight = (slot.offsetHeight || 30) / 2;
+      const clampX = Math.min(
+        Math.max(STAGE_CENTER + point.x, halfWidth + 2),
+        STAGE_SIZE - halfWidth - 2,
+      );
+      const clampY = Math.min(
+        Math.max(STAGE_CENTER + point.y, halfHeight + 2),
+        STAGE_SIZE - halfHeight - 2,
+      );
+      slot.style.left = `${clampX}px`;
+      slot.style.top = `${clampY}px`;
 
       sectors.push({ level, index, path: shape, slot });
     });
@@ -721,7 +738,9 @@ async function execute(label: string, job: () => Promise<Reply<JobReply>>): Prom
   if (!response.ok) {
     hubTitle.textContent = "!";
     hubSub.textContent = response.error ?? "il lavoro non è partito";
-    setTimeout(reset, 2800);
+    // Un errore va letto: due secondi e mezzo non bastavano nemmeno per
+    // arrivare con gli occhi al testo.
+    setTimeout(reset, 9000);
     return;
   }
 

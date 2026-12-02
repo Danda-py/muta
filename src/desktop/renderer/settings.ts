@@ -23,6 +23,7 @@ interface SettingsState {
   position: "corner" | "center" | "current";
   defaultIntent: string;
   glow: boolean;
+  updates: boolean;
 }
 
 interface MutaApi {
@@ -36,6 +37,7 @@ const api = (window as unknown as { muta: MutaApi }).muta;
 const shortcut = document.getElementById("shortcut") as HTMLInputElement;
 const always = document.getElementById("always") as HTMLInputElement;
 const glow = document.getElementById("glow") as HTMLInputElement;
+const updates = document.getElementById("updates") as HTMLInputElement;
 const intent = document.getElementById("intent") as HTMLSelectElement;
 const statusLine = document.getElementById("status") as HTMLElement;
 const radios = Array.from(
@@ -51,6 +53,7 @@ function fill(state: SettingsState): void {
   shortcut.value = state.shortcut;
   always.checked = state.always;
   glow.checked = state.glow;
+  updates.checked = state.updates;
   // "current" non è una scelta del menù (la posizione la muovi trascinando):
   // se è quella salvata, la radio la mostra senza poterla selezionare.
   const preset = radios.some((radio) => radio.value === state.position) ? state.position : "current";
@@ -113,6 +116,8 @@ async function init(): Promise<void> {
   always.addEventListener("change", () => void save({ always: always.checked }));
 
   glow.addEventListener("change", () => void save({ glow: glow.checked }));
+
+  updates.addEventListener("change", () => void save({ updates: updates.checked }));
 
   for (const radio of radios) {
     radio.addEventListener("change", () => {

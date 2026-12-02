@@ -39,7 +39,7 @@ There is no main window. **The wheel is the window**: a frameless, always-on-top
 - **Keyboard**: arrows / `Tab` move, `Enter` or `↓` goes deeper, `↑` and `Esc` go back, `1`…`9` jump to a sector.
 - **Output lands next to the original**, never on top of it: `photo.webp`, `photo (1).webp`. The original is never modified.
 - **Only real formats appear.** If FFmpeg or Ghostscript isn't installed, the sector is disabled and says so instead of pretending.
-- **A quiet “done” signal.** When a conversion finishes without failures, a green border lights up around every screen for a moment and fades out. It never takes clicks or focus, so it doesn't interrupt what you're doing; Turn it off in Settings (or with `MUTA_GLOW=0`).
+- **A quiet status signal.** While a job runs a red border glows around every screen; when it finishes the border turns orange, and a black island drops from the top centre — over the notch on Macs with one — saying “Caricamento” and then “MUTA completato”, with a progress bar. It never takes clicks or focus; turn it off in Settings (or with `MUTA_GLOW=0`).
 
 Runs in the menu bar / system tray, remembers where you left it, and can stay on screen permanently if you prefer.
 
@@ -69,7 +69,7 @@ Runs in the menu bar / system tray, remembers where you left it, and can stay on
 | Local AI | Ollama on `127.0.0.1` if running, otherwise the built-in extractive summarizer | summary of PDF, DOCX, MD, TXT → `<name>.riassunto.md` |
 | Transcription (optional) | whisper.cpp, if installed (`whisper-cli` + a `ggml` model) | audio and video → `<name>.trascrizione.txt` + `.srt` |
 
-Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights.
+Input and output are not the same list. sharp reads PNG, JPEG, WebP, AVIF, TIFF, GIF and SVG and writes the common ones; BMP and ICO are read and written by MUTA's own codecs (24/32-bit uncompressed bitmaps, ICO with a PNG or DIB inside). XLS (the old binary format), 7z, RAR and the 3D/vector formats (OBJ, FBX, STL, PLY, GLB, GLTF, 3MF, DAE, DXF) are **not supported** — they need a decoder or an engine MUTA doesn't ship. Audio and video are converted by FFmpeg; **transcription** runs through whisper.cpp when you install it, with the model you choose (`MUTA_WHISPER_MODEL`). MUTA never downloads weights. Background removal is flat-background only unless you point it at an ONNX model of your own (`--model` or `MUTA_BG_MODEL`), which needs `onnxruntime-node` installed: no model is bundled and none is fetched.
 
 No LibreOffice, no Pandoc, no headless browser: `npm install` and it works the same on all three systems. Quick tools (resize, crop, rotate, blur, merge PDF) live in the wheel's back face and in the CLI.
 
@@ -98,7 +98,8 @@ Conflict policies: `suffix` (default), `overwrite`, `skip`, `fail`. Recipes are 
 
 ## Privacy
 
-- No account, no telemetry, no network call at startup.
+- No account, no telemetry, no network call at startup. The only request MUTA can make is the update check, and it is off until you turn it on.
+- Auto-update from signed releases (electron-updater) is opt-in and only runs in an installed build.
 - Files never leave the machine.
 - Output is written to a temporary file and renamed into place, so you never get half a file.
 - The input is only ever read.

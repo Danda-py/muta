@@ -2,11 +2,17 @@
 <html lang="it">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'" />
     <title>MUTA</title>
     <link rel="stylesheet" href="./glow.css" />
   </head>
-  <body>
+  <body data-state="loading">
     <div id="edge"></div>
+    <div id="island" hidden>
+      <span id="island-dot"></span>
+      <span id="island-label">Caricamento</span>
+      <i id="island-bar" style="--progress: 0"></i>
+    </div>
+    <script type="module" src="./glow.js"></script>
   </body>
 </html>

@@ -103,7 +103,7 @@ La ruota è una vista sul core, non una seconda implementazione: il processo pri
 - **La ruota che compare da sola**: appena parte un trascinamento di file — dal Finder, da Esplora file o da un file manager X11 — la ruota si apre nella sua posizione, senza premere niente. Non si apre sotto il cursore di proposito: lì riceverebbe il rilascio al posto dell'app che lo aspetta, e trascinare un file in un'altra finestra diventerebbe un lancio nella ruota. Finito il trascinamento, se nessun file è caduto dentro, si richiude; se è caduto, resta con i file in attesa. `MUTA_DRAG_WATCH=0` spegne l'aggancio.
 - **Anteprima con `Spazio`**: il file in attesa si guarda dentro la ruota — immagine ridotta, prima pagina del PDF, prime righe di un testo, oppure tipo e peso per tutto il resto. Con più file le frecce passano al successivo, `Spazio` o `Esc` chiudono. Niente viene scritto su disco.
 - **Il fuoco serve**: la ruota aperta dall'icona lo prende subito, quella aperta con `⌘⇧M` o durante un trascinamento no (non deve rubare la tastiera all'app davanti). Un clic sull'anello basta a darglielo, e da lì frecce e `Invio` funzionano.
-- **Un «fatto» discreto**: quando una conversione finisce senza errori, un bordo verde si accende per un attimo attorno a ogni schermo e si spegne. Non prende clic né fuoco, quindi non interrompe quello che stavi facendo; Si spegne dalle impostazioni (o con `MUTA_GLOW=0`).
+- **Uno stato discreto**: mentre un lavoro gira un bordo rosso pulsa attorno a ogni schermo; quando finisce diventa arancione e un'isola nera scende dal centro in alto — sopra il notch sui Mac che ce l'hanno — con «Caricamento», la barra di avanzamento e poi «MUTA completato». Non prende clic né fuoco; si spegne dalle impostazioni (o con `MUTA_GLOW=0`).
 - **Cosa compare e cosa no**: solo formati che un motore disponibile sa davvero produrre. Audio e video resta visibile ma scrive "serve FFmpeg" se il binario non c'è, invece di sparire come se il formato non esistesse.
 - **File passati all'avvio** restano in attesa dentro la ruota ("1 file · scegli famiglia"), e basta un clic su famiglia e formato. Lasciandoli al centro si usa l'intento predefinito delle impostazioni.
 - **Progresso nella ruota**: percentuale al centro e arco che si chiude; alla fine un segno di spunta con quanti file sono passati. Se la ruota è nascosta mentre converte, l'esito arriva come notifica di sistema e la conversione finisce comunque.
@@ -175,7 +175,10 @@ Non convertono un formato in un altro: lavorano il file così com'è. Stanno nel
 | Ritaglia | quadrato al centro, senza riscalare | lato corto |
 | Ruota | rotazione in gradi, con dimensioni aggiornate | 90° |
 | Sfoca | sfocatura gaussiana | sigma 6 |
+| Sfondo | toglie un fondo pieno e lascia un PNG trasparente; con un modello ONNX (`--model`, `MUTA_BG_MODEL`) stacca anche persone e sfondi non uniformi | fondo pieno |
 | Unisci PDF | pagine in fila in `unito.pdf` | tutti i PDF scelti |
+
+Il modello ONNX è **solo su richiesta**: MUTA non include pesi e non ne scarica. Se indichi un file (`muta tool background foto.jpg --model u2net.onnx`) serve `onnxruntime-node` installato; senza modello la rimozione resta quella estrattiva, che non richiede niente.
 
 ### Archivi
 
@@ -334,6 +337,7 @@ Tre regole non negoziabili, le stesse che rendono affidabile un convertitore:
 - **Dati strutturati**: JSON, YAML, CSV, TSV, XML, INI, JSONL.
 - **Immagini, documenti, PDF**: sharp, pdfkit, docx, mammoth, unpdf — senza LibreOffice né Pandoc; ODT letto con il lettore ZIP di casa.
 - **Audio e video**: FFmpeg di sistema, se installato; trascrizione con whisper.cpp, riassunto con Ollama o con il motore incluso.
+- **Aggiornamenti**: controllo opt-in con electron-updater, spento di default e solo nell'app installata; richiede pacchetti firmati (macOS) perché Squirrel li accetti.
 - **Barra di sistema** con scorciatoia globale e un tasto per intento.
 - **Strumenti rapidi**: ritaglia, ruota, ridimensiona, sfoca, unisci PDF — nella ruota e in CLI.
 - **Fogli di calcolo**: XLSX, XLSM, XLTX e ODS → CSV, TSV, JSON, PDF senza Office.

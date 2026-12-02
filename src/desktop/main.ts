@@ -21,6 +21,8 @@ import { findBinary } from "../core/engines/binary.js";
 import { ARCHIVE_OP_LABELS, runArchiveOp, type ArchiveOp } from "../core/archives.js";
 import { PDF_OP_LABELS, pdfOpAvailable, runPdfOp, type PdfOp } from "../core/pdf.js";
 import { AI_HINT, AI_LABEL, FALLBACK_LABEL, localModel, runAiOp } from "../core/ai.js";
+import { shouldCheckForUpdates } from "../core/updates.js";
+import type { AppUpdater } from "electron-updater";
 import {
   TRANSCRIBE_HINT,
   TRANSCRIBE_LABEL,
@@ -61,8 +63,8 @@ function preferredShortcut(): string {
   return process.env.MUTA_SHORTCUT?.trim() || stored.shortcut || SHORTCUT;
 }
 
-/** Lato della finestra della ruota: 300 px di disegno più il margine. */
-const RING_SIZE = 400;
+/** Lato della finestra della ruota: il disegno (460 px) più 10 px per lato. */
+const RING_SIZE = 480;
 
 /**
  * Accelerazione hardware. Con la ruota nascosta MUTA non disegna niente, ma il
@@ -135,6 +137,8 @@ interface StoredSettings {
   defaultIntent?: string;
   /** Bordo di conferma dopo un lavoro riuscito. */
   glow?: boolean;
+  /** Controllo degli aggiornamenti all'avvio (solo app installata). */
+  updates?: boolean;
 }
 let stored: StoredSettings = {};
 let placeTimer: NodeJS.Timeout | null = null;
@@ -400,6 +404,7 @@ function registerIpc(): void {
       },
     ) => {
     try {
+      flashLoading();
       const outcome = await runTool({
         tool: payload.tool,
         sources: payload.items,
@@ -408,6 +413,7 @@ function registerIpc(): void {
         sigma: payload.sigma,
         tolerance: payload.tolerance,
       });
+      flashOutcome(outcome.outputs.length > 0);
       const name = TOOL_LABELS[payload.tool] ?? "Strumento";
       const first = outcome.outputs[0] ? path.basename(outcome.outputs[0]) : "";
       notify(
@@ -424,7 +430,9 @@ function registerIpc(): void {
 
   ipcMain.handle("muta:archive", async (_event, payload: { op: ArchiveOp; items: string[] }) => {
     try {
+      flashLoading();
       const outcome = await runArchiveOp(payload.op, payload.items);
+      flashOutcome(outcome.outputs.length > 0);
       const label = ARCHIVE_OP_LABELS[payload.op] ?? payload.op;
       notify(
         label,
@@ -440,7 +448,9 @@ function registerIpc(): void {
 
   ipcMain.handle("muta:pdf", async (_event, payload: { op: PdfOp; items: string[] }) => {
     try {
+      flashLoading();
       const outcome = await runPdfOp(payload.op, payload.items);
+      flashOutcome(outcome.outputs.length > 0);
       notify(
         `PDF — ${PDF_OP_LABELS[payload.op] ?? payload.op}`,
         outcome.outputs.length > 0
@@ -469,7 +479,9 @@ function registerIpc(): void {
 
   ipcMain.handle("muta:transcribe", async (_event, payload: { items: string[]; outDir?: string }) => {
     try {
+      flashLoading();
       const outcome = await runTranscribe(payload.items, payload.outDir);
+      flashOutcome(outcome.outputs.length > 0);
       notify(
         TRANSCRIBE_LABEL,
         outcome.outputs.length > 0
@@ -484,7 +496,9 @@ function registerIpc(): void {
 
   ipcMain.handle("muta:ai", async (_event, payload: { items: string[]; outDir?: string }) => {
     try {
+      flashLoading();
       const outcome = await runAiOp("summarize", payload.items, payload.outDir);
+      flashOutcome(outcome.outputs.length > 0);
       notify(
         AI_LABEL,
         outcome.outputs.length > 0
@@ -499,7 +513,9 @@ function registerIpc(): void {
 
   ipcMain.handle("muta:ocr", async (_event, payload: { items: string[] }) => {
     try {
+      flashLoading();
       const outcome = await runOcr(payload.items);
+      flashOutcome(outcome.outputs.length > 0);
       notify(
         `OCR — ${outcome.outputs.length ? `${outcome.outputs.length} test${outcome.outputs.length === 1 ? "o" : "i"}` : "niente"}`,
         outcome.outputs[0] ? `${path.basename(outcome.outputs[0])}` : (outcome.note ?? ""),
@@ -536,6 +552,17 @@ function registerIpc(): void {
     dropReceivedAt = Date.now();
   });
 
+  // L'overlay chiede lo stato appena è pronto: la pagina può caricarsi dopo
+  // l'ultimo invio, e un bordo che aspetta il prossimo evento resterebbe vuoto.
+  ipcMain.handle("muta:overlay:state", (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const display = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+    return overlayPayload(
+      display.id === screen.getPrimaryDisplay().id,
+      topInsetOf(display),
+    );
+  });
+
   ipcMain.handle("muta:startup", () => {
     // I file passati all'avvio restano in attesa una volta sola: se la ruota
     // viene riaperta più tardi non devono ricomparire.
@@ -566,11 +593,16 @@ function registerIpc(): void {
         if (item.status === "done") counts.done += 1;
         else if (item.status === "skipped") counts.skipped += 1;
         else if (item.status === "failed" || item.status === "cancelled") counts.failed += 1;
+        const settled = counts.done + counts.skipped + counts.failed;
+        flashLoading(Math.min(0.99, settled / Math.max(1, payload.items.length)));
         sendItem(item);
       });
 
       runner = current;
       running = payload.items.length > 0;
+      // Il bordo si accende subito: il lavoro parte adesso, non quando la
+      // prima conversione ha già finito.
+      if (running) flashLoading();
 
       void current.start().then(() => {
         if (runner !== current) return;
@@ -582,7 +614,15 @@ function registerIpc(): void {
         if (counts.skipped > 0) parts.push(`${counts.skipped} già presenti`);
         if (counts.failed > 0) parts.push(`${counts.failed} falliti`);
         notify(intentRecipes.find((recipe) => recipe.id === settings.intent)?.label ?? "Conversione finita", parts.join(" · "));
-        if (counts.failed === 0 && counts.done > 0) flashSuccess();
+        if (counts.failed > 0) {
+          flashFailure(
+            `${counts.failed} ${counts.failed === 1 ? "file non convertito" : "file non convertiti"}`,
+          );
+        } else if (counts.done > 0) {
+          flashSuccess();
+        } else {
+          hideOverlay();
+        }
       });
 
       return reply({ started: payload.items.length });
@@ -645,6 +685,7 @@ interface SettingsState {
   position: StoredSettings["position"];
   defaultIntent: string;
   glow: boolean;
+  updates: boolean;
 }
 
 function settingsState(): SettingsState {
@@ -655,6 +696,9 @@ function settingsState(): SettingsState {
     position: stored.position ?? "corner",
     defaultIntent: stored.defaultIntent ?? "web",
     glow: stored.glow !== false,
+    // Spento di default: un controllo di versione è una richiesta di rete, e
+    // MUTA non ne fa all'avvio se non glielo si chiede.
+    updates: stored.updates === true,
   };
 }
 
@@ -711,6 +755,11 @@ function applySettings(next: Partial<StoredSettings>): string | null {
   if (typeof next.defaultIntent === "string") remember({ defaultIntent: next.defaultIntent });
 
   if (typeof next.glow === "boolean") remember({ glow: next.glow });
+
+  if (typeof next.updates === "boolean") {
+    remember({ updates: next.updates });
+    if (next.updates) void checkForUpdates(true);
+  }
 
   refreshTrayMenu();
   return null;
@@ -851,37 +900,75 @@ function cursorInsideBounds(
   );
 }
 
-/* ---------------------------------------------------------- il segnale OK */
+/* -------------------------------------------------------- bordo e isola */
 
-/** Finestre del bordo di conferma: una per schermo, distrutte appena svaniscono. */
-let glowWindows: BrowserWindow[] = [];
-let glowTimer: NodeJS.Timeout | null = null;
+/**
+ * Due segnali che vivono fuori dalla ruota, perché il lavoro continua anche
+ * quando la ruota è chiusa: un bordo attorno a ogni schermo — rosso mentre si
+ * lavora, arancione quando è finito, rosso scuro se qualcosa è fallito — e
+ * un'isola nera in alto al centro con stato e avanzamento.
+ */
+type OverlayState = "loading" | "done" | "error";
 
-function dismissGlow(): void {
-  if (glowTimer) {
-    clearTimeout(glowTimer);
-    glowTimer = null;
+let overlayState: OverlayState = "loading";
+let overlayProgress = 0;
+let overlayText = "";
+let overlayWindows = new Map<number, BrowserWindow>();
+let overlayTimer: NodeJS.Timeout | null = null;
+
+function overlayAllowed(): boolean {
+  return process.env.MUTA_GLOW !== "0" && stored.glow !== false;
+}
+
+function overlayPayload(island: boolean, topInset = 0) {
+  const text =
+    overlayText ||
+    (overlayState === "done"
+      ? "MUTA completato"
+      : overlayState === "error"
+        ? "Qualcosa è andato storto"
+        : "Caricamento");
+  // La barra dei menu sta sopra qualunque finestra: il lato in alto del bordo
+  // si disegna appena sotto, altrimenti resta invisibile.
+  return { state: overlayState, progress: overlayProgress, text, island, topInset };
+}
+
+function hideOverlay(): void {
+  if (overlayTimer) {
+    clearTimeout(overlayTimer);
+    overlayTimer = null;
   }
-  for (const win of glowWindows) {
+  for (const win of overlayWindows.values()) {
     if (!win.isDestroyed()) win.destroy();
   }
-  glowWindows = [];
+  overlayWindows = new Map();
+}
+
+function topInsetOf(display: Electron.Display): number {
+  return Math.max(0, Math.round(display.workArea.y - display.bounds.y));
+}
+
+function pushOverlay(): void {
+  const all = screen.getAllDisplays();
+  const primary = screen.getPrimaryDisplay().id;
+  for (const [displayId, win] of overlayWindows) {
+    if (win.isDestroyed()) continue;
+    const display = all.find((entry) => entry.id === displayId) ?? screen.getPrimaryDisplay();
+    win.webContents.send(
+      "muta:overlay",
+      overlayPayload(displayId === primary, topInsetOf(display)),
+    );
+  }
 }
 
 /**
- * «È andato tutto bene»: un bordo verde che si accende per un attimo attorno a
- * ogni schermo e si spegne da solo. Non è una finestra normale — non prende il
- * mouse (`setIgnoreMouseEvents`), non prende il fuoco, non compare nella barra
- * delle applicazioni e vive meno di due secondi.
- *
- * Si accende solo quando il lavoro è finito senza fallimenti: un errore ha già
- * la sua notifica, e non merita una festa.
+ * Una finestra trasparente per schermo, sopra la barra dei menu. L'isola la
+ * disegna solo lo schermo principale: gli altri tengono il bordo, che è già
+ * un'informazione.
  */
-function flashSuccess(): void {
-  if (process.env.MUTA_GLOW === "0" || stored.glow === false) return;
+function openOverlay(): void {
+  if (overlayWindows.size > 0) return;
   const debug = process.env.MUTA_GLOW_DEBUG === "1";
-  if (debug) console.log(`MUTA: bordo di conferma su ${screen.getAllDisplays().length} schermi`);
-  dismissGlow();
 
   for (const display of screen.getAllDisplays()) {
     const { x, y, width, height } = display.bounds;
@@ -902,28 +989,81 @@ function flashSuccess(): void {
       focusable: false,
       skipTaskbar: true,
       show: false,
+      // macOS altrimenti sposta la finestra sotto la barra dei menu: il bordo
+      // lasciava scoperti i primi 30 px in alto (e sforava in basso).
+      enableLargerThanScreen: true,
       webPreferences: {
+        preload: path.join(here, "preload.cjs"),
         nodeIntegration: false,
         contextIsolation: true,
+        backgroundThrottling: false,
       },
     });
 
     created.setIgnoreMouseEvents(true);
     created.setAlwaysOnTop(true, "screen-saver");
     created.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    // La forzatura va rifatta dopo la creazione: su macOS la posizione viene
+    // corretta al confine dell'area di lavoro.
+    created.setBounds({ x, y, width, height });
     created.once("ready-to-show", () => {
       if (created.isDestroyed()) return;
       created.showInactive();
-      if (debug) console.log("MUTA: bordo visibile");
+      // macOS tende a spostare la finestra sotto la barra dei menu: qui la si
+      // riporta sui bordi veri dello schermo, altrimenti il lato in alto del
+      // bordo restava fuori vista di 30 px.
+      if (process.platform === "darwin" && !created.isDestroyed()) {
+        created.setBounds({ x, y, width, height });
+      }
     });
+    // La pagina può finire di caricare prima o dopo: lo stato arriva appena c'è.
+    created.webContents.on("did-finish-load", () => pushOverlay());
     created.webContents.on("did-fail-load", (_event, code, description) => {
-      if (debug) console.log(`MUTA: bordo non caricato (${code} ${description})`);
+      if (debug) console.log(`MUTA: overlay non caricato (${code} ${description})`);
     });
     void created.loadFile(path.join(here, "renderer", "glow.html"));
-    glowWindows.push(created);
+    overlayWindows.set(display.id, created);
   }
 
-  glowTimer = setTimeout(dismissGlow, 1750);
+  if (debug) console.log(`MUTA: overlay su ${overlayWindows.size} schermi`);
+}
+
+/**
+ * `loading` resta finché c'è lavoro; `done` ed `error` si spengono da soli
+ * dopo qualche secondo — abbastanza per leggere anche di sfuggita.
+ */
+function showOverlay(state: OverlayState, progress = 0, text = ""): void {
+  overlayState = state;
+  overlayProgress = progress;
+  overlayText = text;
+  if (!overlayAllowed()) return;
+  if (overlayTimer) {
+    clearTimeout(overlayTimer);
+    overlayTimer = null;
+  }
+  openOverlay();
+  pushOverlay();
+  if (state !== "loading") {
+    overlayTimer = setTimeout(hideOverlay, 3400);
+  }
+}
+
+function flashLoading(progress = 0): void {
+  showOverlay("loading", progress);
+}
+
+function flashSuccess(): void {
+  showOverlay("done", 1);
+}
+
+function flashFailure(text = "Qualcosa è andato storto"): void {
+  showOverlay("error", 1, text);
+}
+
+/** Un lavoro breve: rosso mentre gira, arancione se ha prodotto qualcosa. */
+function flashOutcome(ok: boolean, text = ""): void {
+  if (ok) flashSuccess();
+  else flashFailure(text || "Niente da fare");
 }
 
 /** Durata di una dissolvenza: abbastanza per non lampeggiare, non per aspettare. */
@@ -1170,6 +1310,74 @@ function intentMenu(): MenuItemConstructorOptions {
   };
 }
 
+/* ------------------------------------------------------------ aggiornamenti */
+
+let updater: AppUpdater | null = null;
+let pendingUpdate: string | null = null;
+
+/**
+ * electron-updater è un modulo CommonJS e serve solo da un'app installata:
+ * si carica qui, non all'avvio, così la ruota compare subito.
+ */
+async function loadUpdater(): Promise<AppUpdater | null> {
+  if (updater) return updater;
+  try {
+    const module = await import("electron-updater");
+    const found =
+      (module as unknown as { autoUpdater?: AppUpdater }).autoUpdater ??
+      (module as unknown as { default?: { autoUpdater?: AppUpdater } }).default?.autoUpdater ??
+      null;
+    if (!found) return null;
+    found.autoDownload = true;
+    found.autoInstallOnAppQuit = true;
+    found.on("update-downloaded", (info) => {
+      pendingUpdate = info.version;
+      notify("Aggiornamento pronto", `${info.version} · riavvia MUTA per installarlo`);
+      refreshTrayMenu();
+    });
+    // Un errore qui non merita una notifica: senza certificato Apple macOS
+    // rifiuta l'aggiornamento e lo farebbe a ogni avvio.
+    found.on("error", () => {});
+    updater = found;
+    return found;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Il controllo gira solo su un'app installata e solo se l'utente lo vuole.
+ * `manual` distingue il clic nel menu (che deve dire com'è andata) dal
+ * controllo silenzioso all'avvio.
+ */
+async function checkForUpdates(manual = false): Promise<void> {
+  if (!shouldCheckForUpdates({ packaged: app.isPackaged, enabled: stored.updates === true })) {
+    if (manual) {
+      notify(
+        "Aggiornamenti",
+        app.isPackaged ? "disattivati nelle impostazioni" : "solo nell'app installata",
+      );
+    }
+    return;
+  }
+
+  const auto = await loadUpdater();
+  if (!auto) {
+    if (manual) notify("Aggiornamenti", "modulo non disponibile in questa build");
+    return;
+  }
+
+  try {
+    if (manual) notify("Aggiornamenti", "controllo in corso…");
+    const result = await auto.checkForUpdates();
+    if (manual && (!result || !result.updateInfo)) notify("Aggiornamenti", "nessuna versione nuova");
+  } catch (error) {
+    if (manual) {
+      notify("Aggiornamenti", error instanceof Error ? error.message : "controllo non riuscito");
+    }
+  }
+}
+
 function trayMenu(): Menu {
   const login = loginItemOptions();
   return Menu.buildFromTemplate([
@@ -1187,6 +1395,15 @@ function trayMenu(): Menu {
     },
     intentMenu(),
     { type: "separator" },
+    ...(pendingUpdate
+      ? [
+          {
+            label: `Riavvia per aggiornare a ${pendingUpdate}`,
+            click: () => updater?.quitAndInstall(),
+          } as const,
+        ]
+      : []),
+    { label: "Cerca aggiornamenti…", click: () => void checkForUpdates(true) },
     { label: "Impostazioni…", click: () => openSettings() },
     ...login,
     ...(login.length > 0 ? [{ type: "separator" as const }] : []),
@@ -1441,9 +1658,14 @@ if (!app.requestSingleInstanceLock()) {
 
     // Prova del bordo di conferma senza dover convertire niente.
     if (process.env.MUTA_GLOW_TEST === "1") flashSuccess();
+    // Prova del bordo di caricamento, che dura quanto lo si vuole.
+    if (process.env.MUTA_GLOW_HOLD === "1") flashLoading(0.62);
 
     // Apre le impostazioni all'avvio: serve alle prove automatiche.
     if (process.env.MUTA_SETTINGS_TEST === "1") openSettings();
+
+    // Un controllo silenzioso, quando la ruota ha già finito di comparire.
+    setTimeout(() => void checkForUpdates(), 15_000);
 
     app.on("activate", () => {
       if (!activeShortcut) registerShortcut();

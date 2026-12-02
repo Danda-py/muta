@@ -1,6 +1,6 @@
 {
   "name": "muta",
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.7",
   "private": false,
   "type": "module",
   "description": "Local file converter with a radial menu: drop a file, say what it's for, get it ready. macOS, Windows and Linux.",
@@ -42,6 +42,7 @@
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "docx": "^9.16.2",
+    "electron-updater": "^6.8.11",
     "mammoth": "^1.13.0",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.21.0",

@@ -33,6 +33,12 @@ module.exports = {
     buildResources: "build",
   },
 
+  // Da dove arriva un aggiornamento: le release di questo repository. Con
+  // questa voce electron-builder scrive anche `latest*.yml`, i metadati che
+  // l'app installata legge per sapere se c'è una versione nuova. Il download
+  // dei pacchetti lo fa GitHub: nessun server nostro da mantenere.
+  publish: [{ provider: "github", owner: "Danda-py", repo: "muta" }],
+
   // Dentro il pacchetto entra solo ciò che serve a runtime: la CLI compilata,
   // la finestra e le dipendenze di produzione. Test e sorgenti restano fuori.
   files: ["dist/**/*", "package.json", "!**/*.map", "!**/*.d.ts"],

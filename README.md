@@ -154,3 +154,7 @@ Issues and pull requests are welcome. Run `npm run typecheck` and `npm test` bef
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+**By [Davide Andaloro](https://andalorodavide.pages.dev)** — more projects in the [portfolio](https://andalorodavide.pages.dev).
